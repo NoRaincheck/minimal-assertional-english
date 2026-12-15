@@ -1,0 +1,122 @@
+"""Phase 4 integration: deterministic retry loop around an LLM extractor."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+
+from .errors import (
+    AgreementError,
+    AnaphoraError,
+    MAEError,
+    ScopeAmbiguityError,
+)
+from .lexicon import SYSTEM_PROMPT
+from .nodes import Triple
+from .parser import parse_mae
+
+LLM = Callable[[str], str]
+
+# Words that never occur in MAE; used to tell prose from a rejected assertion.
+_PROSE_MARKERS = frozenset(
+    {
+        "the",
+        "that",
+        "this",
+        "these",
+        "those",
+        "with",
+        "from",
+        "because",
+        "and",
+        "but",
+        "was",
+        "were",
+        "are",
+        "have",
+        "has",
+        "had",
+        "will",
+        "would",
+        "could",
+        "should",
+        "named",
+    }
+)
+_FEEDBACK_ERRORS = (AnaphoraError, AgreementError, ScopeAmbiguityError)
+
+
+@dataclass(frozen=True, slots=True)
+class AgentResult:
+    triples: tuple[Triple, ...]
+    mae: str
+    attempts: int
+    errors: tuple[str, ...] = field(default_factory=tuple)
+
+
+def extract_mae(raw: str, *, extra_verbs: Iterable[str] = ()) -> str:
+    """Keep MAE sentences from an LLM reply, stripping prose and fences.
+
+    A sentence is kept when it parses, or when it hits a semantic failure that
+    the LLM can fix (agreement, anaphora, scope). Pure prose is dropped.
+    """
+    kept: list[str] = []
+    cleaned = "\n".join(
+        line for line in raw.splitlines() if not line.strip().startswith(("```", "#"))
+    )
+    for stripped in (s.strip() for s in re.split(r"(?<=\.)\s+|\n+", cleaned)):
+        if not stripped.endswith("."):
+            continue
+        if _PROSE_MARKERS.intersection(re.findall(r"[a-z]+", stripped.lower())):
+            continue
+        try:
+            parse_mae(stripped, extra_verbs=extra_verbs)
+        except _FEEDBACK_ERRORS:
+            kept.append(stripped)
+        except MAEError:
+            continue
+        else:
+            kept.append(stripped)
+    return "\n".join(kept)
+
+
+def build_prompt(user_input: str, errors: tuple[str, ...]) -> str:
+    prompt = SYSTEM_PROMPT
+    if errors:
+        prompt += "\nThe previous output was rejected:\n" + "\n".join(
+            f"- {error}" for error in errors
+        )
+        prompt += "\nReturn corrected MAE only."
+    return f"{prompt}\n\nUSER INPUT:\n{user_input}\n\nMAE OUTPUT:"
+
+
+def run_agentic_extraction(
+    user_input: str,
+    llm: LLM,
+    *,
+    extra_verbs: Iterable[str] = (),
+    max_attempts: int = 3,
+) -> AgentResult:
+    """Call llm(prompt), parse its MAE, and feed failures back for a retry.
+
+    The LLM is injected, so the retry logic itself is fully deterministic and
+    unit-testable without network access.
+    """
+    if max_attempts < 1:
+        msg = "max_attempts must be at least 1"
+        raise ValueError(msg)
+    errors: list[str] = []
+    last_mae = ""
+    for attempt in range(1, max_attempts + 1):
+        last_mae = extract_mae(
+            llm(build_prompt(user_input, tuple(errors))), extra_verbs=extra_verbs
+        )
+        try:
+            triples = parse_mae(last_mae, extra_verbs=extra_verbs)
+        except MAEError as exc:
+            errors.append(str(exc))
+            continue
+        return AgentResult(tuple(triples), last_mae, attempt, tuple(errors))
+    msg = f"LLM failed to produce valid MAE after {max_attempts} attempts: {errors[-1]}"
+    raise MAEError(msg)

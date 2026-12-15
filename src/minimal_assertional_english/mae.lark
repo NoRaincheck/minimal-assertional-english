@@ -1,0 +1,47 @@
+// Minimal Assertional English (MAE) -- default LALR(1) grammar.
+// Configurable verbs are injected by grammar.build_grammar() by replacing the
+// single VERB.2 line below; this file is also a valid standalone grammar.
+//
+// Deviations from PLAN.md, all chosen to make the plan's own examples parse:
+//   * VERB accepts a closed lexicon in base OR third-person present form
+//     ("see"/"sees"), but rejects conjugated forms such as "walked".
+//   * Quantifiers may be capitalized at sentence start ("Every man walks.").
+//   * IDENTIFIER accepts letters + digits ("Entity42") as the spec promises.
+//   * A copula attribute may be a quantified noun ("Fido is a dog."), as used
+//     by the plan's LLM system prompt. Nouns/adjectives share one open class.
+
+start: sentence+
+
+?sentence: transitive
+         | intransitive
+         | copula
+
+transitive: subject verb object "."
+intransitive: subject verb "."
+copula: subject COPULA_IS attribute "."
+
+subject: proper_noun | identifier | quantified_noun
+object: proper_noun | identifier | quantified_noun
+
+quantified_noun: quantifier common_noun
+quantifier: QUANTIFIER
+
+// Lowercase words are the open class: common nouns AND adjectives.
+attribute: common_noun | quantified_noun
+
+verb: VERB
+proper_noun: PROPER_NOUN
+identifier: IDENTIFIER
+common_noun: COMMON_NOUN
+
+// Priorities keep reserved words from being swallowed by open-class regexes.
+// The (?![a-z]) lookahead stops "see" matching the prefix of "sees" etc.
+COPULA_IS.2: /is(?![a-z])/
+QUANTIFIER.3: /(?:[Ee]very|[Aa]n?|[Ss]ome)(?![a-z])/
+VERB.2: /(?:wait|waits|walk|walks|bark|barks|chase|chases|feed|feeds|know|knows|like|likes|own|owns|see|sees|sleep|sleeps)(?![a-z])/
+IDENTIFIER.3: /[A-Z][a-zA-Z]*[0-9]+/
+PROPER_NOUN.2: /[A-Z][a-zA-Z]+/
+COMMON_NOUN: /[a-z]+/
+
+%import common.WS
+%ignore WS

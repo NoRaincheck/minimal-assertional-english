@@ -1,0 +1,26 @@
+[project]
+name = "minimal-assertional-english"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [{ email = "2498638+NoRaincheck@users.noreply.github.com" }]
+requires-python = ">=3.13"
+dependencies = ["lark>=1.3.1"]
+
+[project.scripts]
+minimal-assertional-english = "minimal_assertional_english:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+  "mdformat>=1.0.0",
+  "mdformat-frontmatter>=2.2.0",
+  "mdformat-gfm>=1.0.0",
+  "prek>=0.6.1",
+  "pytest>=9.2.0",
+  "ruff>=0.17.7",
+  "ty>=1.4.0",
+]

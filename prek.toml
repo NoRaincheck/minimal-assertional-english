@@ -1,0 +1,28 @@
+#:schema https://www.schemastore.org/prek.json
+[[repos]]
+repo = "https://github.com/hukkin/mdformat"
+rev = "1.0.0" # Use the ref you want to point at
+hooks = [
+  { id = "mdformat", additional_dependencies = [
+    "mdformat-gfm",
+    "mdformat-ruff",
+    "mdformat-frontmatter",
+  ] },
+]
+
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "taplo-format", name = "taplo format", language = "system", entry = "uvx taplo fmt", types = [
+    "toml",
+  ] },
+  { id = "ruff-format", name = "ruff format", language = "system", entry = "uv run ruff format --", types = [
+    "python",
+  ] },
+  { id = "ruff-check", name = "ruff check", language = "system", entry = "uv run ruff check --fix --", types = [
+    "python",
+  ] },
+  { id = "ty-check", name = "ty check", language = "system", entry = "uv run ty check", pass_filenames = false, types = [
+    "python",
+  ] },
+]
