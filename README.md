@@ -65,6 +65,11 @@ kb.infer()  # universal instantiation
 
 Plural nouns and `are` are accepted without number checks. Proper nouns are exempt from WordNet lookup. Parsing requires the local `oewn:2025+` data; the setup command above downloads it once, and parsing never downloads data itself. `extract_mae()` feeds actionable verb, vocabulary, variable, pronoun, and flat-scope errors back to the LLM during agentic retries.
 
+## Documentation
+
+- [docs/spec.md](docs/spec.md) — normative MAE language/parser specification.
+- [docs/README.md](docs/README.md) — docs index.
+
 ## Verification
 
 ```sh
