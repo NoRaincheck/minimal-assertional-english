@@ -21,9 +21,17 @@ class AnaphoraError(MAEError):
     """A pronoun or other context-dependent reference violates MAE statelessness."""
 
 
-class AgreementError(MAEError):
-    """Finite verb form does not agree with MAE's singular subjects."""
+class InvalidVerbError(MAEError):
+    """A verb is outside the closed, base-form MAE lexicon."""
 
 
-class NumberError(AgreementError):
-    """A plural or ambiguously-numbered noun was used."""
+class VariableError(MAEError):
+    """A variable-like name was used instead of an explicit proper noun."""
+
+
+class InvalidWordError(MAEError):
+    """A common MAE word is absent from the selected English WordNet."""
+
+
+class WordNetUnavailableError(MAEError):
+    """The configured English WordNet lexicon is not installed locally."""

@@ -10,32 +10,34 @@ from minimal_assertional_english import (
     AnaphoraError,
     Constant,
     FlatScopeError,
+    InvalidVerbError,
+    InvalidWordError,
     MAESyntaxError,
     QuantifiedNoun,
     Triple,
-    Variable,
+    VariableError,
     parse_mae,
 )
-from minimal_assertional_english.grammar import third_person, verb_pattern
+from minimal_assertional_english.grammar import verb_pattern
 
 
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
         (
-            "John sees a dog.",
+            "John see a dog.",
             [Triple(Constant("john"), "see", QuantifiedNoun("exists", "dog"))],
         ),
         (
-            "Every man walks.",
+            "Every man walk.",
             [Triple(QuantifiedNoun("forall", "man"), "walk", None)],
         ),
         (
-            "Entity1 is happy.",
-            [Triple(Variable("Entity1"), "is", "happy")],
+            "Server1 is happy.",
+            [Triple(Constant("server1"), "is", "happy")],
         ),
         (
-            "John likes Fido.",
+            "John like Fido.",
             [Triple(Constant("john"), "like", Constant("fido"))],
         ),
         (
@@ -43,15 +45,23 @@ from minimal_assertional_english.grammar import third_person, verb_pattern
             [Triple(Constant("fido"), "is", QuantifiedNoun("exists", "dog"))],
         ),
         (
-            "Entity42 owns X1.",
-            [Triple(Variable("Entity42"), "own", Variable("X1"))],
+            "Server42 own Door1.",
+            [Triple(Constant("server42"), "own", Constant("door1"))],
         ),
         (
-            "Some dog barks. An engineer knows X1.",
+            "Some dog bark. An engineer know Professor1.",
             [
                 Triple(QuantifiedNoun("exists", "dog"), "bark", None),
-                Triple(QuantifiedNoun("exists", "engineer"), "know", Variable("X1")),
+                Triple(
+                    QuantifiedNoun("exists", "engineer"),
+                    "know",
+                    Constant("professor1"),
+                ),
             ],
+        ),
+        (
+            "Every dogs are happy.",
+            [Triple(QuantifiedNoun("forall", "dogs"), "are", "happy")],
         ),
     ],
 )
@@ -62,13 +72,13 @@ def test_valid_mae(text: str, expected: list[Triple]) -> None:
 @pytest.mark.parametrize(
     ("text", "error"),
     [
-        ("John sees it.", AnaphoraError),  # pronoun / stateless violation
-        ("The man who is happy walks.", AnaphoraError),  # "who" needs anaphora
-        ("John walked.", MAESyntaxError),  # verb conjugation
-        ("John sleeping.", MAESyntaxError),  # verb conjugation
-        ("John sees the dog.", MAESyntaxError),  # no definite article
-        ("Every man sees a dog.", FlatScopeError),  # nested quantifiers
-        ("Some man owns every dog.", FlatScopeError),
+        ("John see it.", AnaphoraError),
+        ("A man who is happy walk.", AnaphoraError),
+        ("John walked.", InvalidVerbError),
+        ("John sees.", InvalidVerbError),
+        ("John see the dog.", MAESyntaxError),
+        ("Every man see a dog.", FlatScopeError),
+        ("John see X1.", VariableError),
     ],
 )
 def test_invalid_mae(text: str, error: type[Exception]) -> None:
@@ -78,36 +88,53 @@ def test_invalid_mae(text: str, error: type[Exception]) -> None:
 
 
 def test_flat_scope_error_is_actionable() -> None:
-    with pytest.raises(FlatScopeError, match="Identifier"):
-        parse_mae("Every man sees a dog.")
+    with pytest.raises(
+        FlatScopeError,
+        match="MAE Flat Scope Violation: Cannot have both 'every' and 'a'.*Proper Noun",
+    ):
+        parse_mae("Every man see a dog.")
 
 
-def test_closed_verb_dictionary() -> None:
-    with pytest.raises(MAESyntaxError):
-        parse_mae("Chef mix I1.")
-    assert parse_mae("Chef mixes I1.", extra_verbs=("mix",))[0].predicate == "mix"
-    # Domain extension does not open the dictionary to arbitrary words.
-    with pytest.raises(MAESyntaxError):
-        parse_mae("Chef devour I1.", extra_verbs=("mix",))
+def test_closed_verb_dictionary_accepts_base_forms_only() -> None:
+    with pytest.raises(InvalidVerbError, match="Invalid verb 'mix'"):
+        parse_mae("Chef mix Ingredient1.")
+    assert (
+        parse_mae("Chef mix Ingredient1.", extra_verbs=("mix",))[0].predicate == "mix"
+    )
+    with pytest.raises(InvalidVerbError, match="Invalid verb 'mixes'"):
+        parse_mae("Chef mixes Ingredient1.", extra_verbs=("mix",))
+    with pytest.raises(InvalidVerbError, match="Invalid verb 'devour'"):
+        parse_mae("Chef devour Ingredient1.", extra_verbs=("mix",))
+
+
+def test_wordnet_rejects_unknown_common_words() -> None:
+    with pytest.raises(InvalidWordError, match="'glorb'"):
+        parse_mae("John see a glorb.")
+    with pytest.raises(InvalidWordError, match="'glorb'"):
+        parse_mae("Fido is glorb.")
+
+
+def test_wordnet_checks_configured_domain_verbs() -> None:
+    with pytest.raises(InvalidWordError, match="configured verb 'glorb'"):
+        parse_mae("Chef glorb Flour1.", extra_verbs=("glorb",))
+    with pytest.raises(InvalidWordError, match="configured verb 'mixes'"):
+        parse_mae("Chef mixes Flour1.", extra_verbs=("mixes",))
 
 
 def test_syntax_error_has_position() -> None:
-    with pytest.raises(MAESyntaxError, match="line 1, column 11"):
-        parse_mae("John sees the dog.")
+    with pytest.raises(MAESyntaxError, match="line 1, column 16"):
+        parse_mae("John see a red dog.")
 
 
 def test_stateless_parser_is_thread_safe() -> None:
-    texts = ["John sees a dog.", "Every man walks.", "Entity1 is happy."] * 20
+    texts = ["John see a dog.", "Every man walk.", "Server1 is happy."] * 20
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(parse_mae, texts))
     expected = [parse_mae(text) for text in texts]
     assert results == expected
 
 
-def test_third_person_and_verb_pattern() -> None:
-    assert third_person("pass") == "passes"
-    assert third_person("chase") == "chases"
-    assert third_person("walk") == "walks"
+def test_verb_pattern_contains_only_base_forms() -> None:
     pattern = verb_pattern(["pass", "walk"])
-    assert "pass(?:es|)" not in pattern  # forms are explicit, not guessed
-    assert "passes" in pattern and "walks" in pattern
+    assert "pass" in pattern and "walk" in pattern
+    assert "passes" not in pattern and "walks" not in pattern

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from .emitters import MAEEmitter
-from .nodes import Constant, Node, QuantifiedNoun, Triple, Variable
+from .nodes import Constant, Node, QuantifiedNoun, Triple
 
 _emitter = MAEEmitter()
 
@@ -15,7 +15,7 @@ def _plain(node: Node | None) -> str | None:
         return None
     if isinstance(node, QuantifiedNoun):
         return node.noun
-    if isinstance(node, (Constant, Variable)):
+    if isinstance(node, Constant):
         return node.name
     return str(node)
 
@@ -51,7 +51,7 @@ class KnowledgeBase:
         found: set[str] = set()
         for t in self.triples:
             for node in (t.subject, t.object):
-                if isinstance(node, (Constant, Variable)):
+                if isinstance(node, Constant):
                     found.add(_emitter.format_node(node))
         return found
 
@@ -73,9 +73,9 @@ class KnowledgeBase:
                     continue
                 noun = rule.subject.noun
                 for instance in (*self.triples, *derived):
-                    if instance.predicate != "is":
+                    if instance.predicate not in {"is", "are"}:
                         continue
-                    if not isinstance(instance.subject, (Constant, Variable)):
+                    if not isinstance(instance.subject, Constant):
                         continue
                     if _plain(instance.object) != noun:
                         continue

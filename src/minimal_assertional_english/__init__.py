@@ -9,13 +9,15 @@ from collections.abc import Sequence
 from .agent import AgentResult, build_prompt, extract_mae, run_agentic_extraction
 from .emitters import MAEEmitter, emitter, verify_round_trip
 from .errors import (
-    AgreementError,
     AnaphoraError,
     FlatScopeError,
+    InvalidVerbError,
+    InvalidWordError,
     MAEError,
     MAESyntaxError,
-    NumberError,
     ScopeAmbiguityError,
+    VariableError,
+    WordNetUnavailableError,
 )
 from .lexicon import (
     CULINARY_VERBS,
@@ -25,7 +27,7 @@ from .lexicon import (
     GUARDRAIL_VERBS,
     SYSTEM_PROMPT,
 )
-from .nodes import Constant, QuantifiedNoun, Triple, Variable
+from .nodes import Constant, QuantifiedNoun, Triple
 from .parser import MAEParser, parse_mae
 from .query import KnowledgeBase
 
@@ -37,20 +39,21 @@ __all__ = [
     "GUARDRAIL_VERBS",
     "SYSTEM_PROMPT",
     "AgentResult",
-    "AgreementError",
     "AnaphoraError",
     "Constant",
     "FlatScopeError",
+    "InvalidVerbError",
+    "InvalidWordError",
     "KnowledgeBase",
     "MAEEmitter",
     "MAEError",
     "MAEParser",
     "MAESyntaxError",
-    "NumberError",
     "QuantifiedNoun",
     "ScopeAmbiguityError",
     "Triple",
-    "Variable",
+    "VariableError",
+    "WordNetUnavailableError",
     "build_prompt",
     "emitter",
     "extract_mae",

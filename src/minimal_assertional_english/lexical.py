@@ -1,69 +1,106 @@
-"""Pre-parse rejection of ambiguous terms.
-
-MAE deliberately avoids context-sensitive agreement, anaphora and scope
-features. Instead of silently mis-interpreting such input, it fails with a
-precise, actionable error before the CFG is invoked.
-"""
+"""MAE lexical validation against Open English WordNet."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from functools import lru_cache
+from threading import RLock
 
-from .errors import AgreementError, AnaphoraError, NumberError
-from .grammar import verb_forms
-from .lexicon import (
-    IRREGULAR_PLURALS,
-    NON_MAE_COPULAS,
-    PRONOUNS,
-    SINGULAR_S_NOUNS,
+import wn
+from wn.morphy import Morphy
+
+from .errors import (
+    AnaphoraError,
+    InvalidWordError,
+    MAESyntaxError,
+    VariableError,
+    WordNetUnavailableError,
 )
+from .lexicon import PRONOUNS
 
 _WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*")
-_QUANTIFIERS = frozenset({"a", "an", "some", "every"})
+_VARIABLE = re.compile(
+    r"(?<![A-Za-z0-9])(?:X|Entity)[0-9]+(?![A-Za-z0-9])", re.IGNORECASE
+)
+WORDNET_LEXICON = "oewn:2025+"
+_WORDNET_LOCK = RLock()
 
 
-def _where(text: str, start: int) -> str:
-    line = text.count("\n", 0, start) + 1
-    column = start - (text.rfind("\n", 0, start) + 1) + 1
-    return f"line {line}, column {column}"
+@lru_cache(maxsize=1)
+def _english_wordnet() -> wn.Wordnet:
+    try:
+        if not wn.lexicons(lexicon=WORDNET_LEXICON):
+            raise WordNetUnavailableError(_wordnet_install_message())
+        return wn.Wordnet(WORDNET_LEXICON, lemmatizer=Morphy())
+    except wn.Error as exc:
+        raise WordNetUnavailableError(_wordnet_install_message()) from exc
 
 
-def validate_lexicon(text: str, *, extra_verbs: Iterable[str] = ()) -> None:
-    """Reject pronouns, non-MAE copulas and ambiguous number before parsing."""
-    known_verbs = set(verb_forms(extra_verbs))
+def _wordnet_install_message() -> str:
+    return (
+        f"Open English WordNet {WORDNET_LEXICON} is not installed. "
+        "Run 'uv run python -m wn download oewn:2025+'."
+    )
+
+
+@lru_cache(maxsize=8192)
+def _has_word(form: str, part_of_speech: str | None) -> bool:
+    with _WORDNET_LOCK:
+        return bool(_english_wordnet().words(form, pos=part_of_speech))
+
+
+def is_english_word(form: str, *, part_of_speech: str | None = None) -> bool:
+    """Check a word or inflected form against the selected English lexicon."""
+    return _has_word(form.casefold(), part_of_speech)
+
+
+def is_english_verb_lemma(form: str) -> bool:
+    """Check that a configured MAE verb is a base-form English verb."""
+    with _WORDNET_LOCK:
+        return any(
+            word.lemma().casefold() == form.casefold()
+            for word in _english_wordnet().words(form, pos="v")
+        )
+
+
+def require_english_word(form: str, *, part_of_speech: str | None = None) -> None:
+    if not is_english_word(form, part_of_speech=part_of_speech):
+        msg = f"Invalid English word '{form}'. It is not in Open English WordNet 2025+."
+        raise InvalidWordError(msg)
+
+
+def validate_verbs(verbs: tuple[str, ...]) -> None:
+    """Ensure configured closed-class verbs are valid base-form English verbs."""
+    for verb in verbs:
+        if not is_english_verb_lemma(verb):
+            msg = (
+                f"Invalid configured verb '{verb}'. It must be a base-form verb "
+                "in Open English WordNet 2025+."
+            )
+            raise InvalidWordError(msg)
+
+
+def validate_lexicon(text: str) -> None:
+    """Reject pronouns and variable-like identifiers before parsing."""
+    variable = _VARIABLE.search(text)
+    if variable:
+        name = variable.group()
+        msg = (
+            f"MAE Variable Violation: '{name}' is a variable. "
+            "Variables are not allowed; use a Proper Noun like Fido."
+        )
+        raise VariableError(msg)
+
     for match in _WORD.finditer(text):
         word = match.group()
         low = word.lower()
-        where = _where(text, match.start())
+
+        if low == "the":
+            raise MAESyntaxError(
+                "MAE syntax violation: the definite article 'the' is not allowed. "
+                "Use a Proper Noun like Fido for a later reference."
+            )
 
         if low in PRONOUNS:
-            msg = (
-                f"MAE Statelessness Violation at {where}: {word!r} is a pronoun. "
-                "MAE has no anaphora resolution; use an Identifier (X1, X2)."
-            )
+            msg = f"MAE Stateless Violation: '{word}' is a pronoun. Use a Proper Noun like Fido."
             raise AnaphoraError(msg)
-
-        if low in NON_MAE_COPULAS:
-            msg = (
-                f"MAE Agreement Violation at {where}: {word!r} is not a copula. "
-                "MAE uses only singular 'is'."
-            )
-            raise AgreementError(msg)
-
-        if low in known_verbs or low == "is" or low in _QUANTIFIERS:
-            continue
-
-        if low in IRREGULAR_PLURALS:
-            msg = (
-                f"MAE Number Violation at {where}: {word!r} is plural. "
-                "MAE nouns are atomic singular terms."
-            )
-            raise NumberError(msg)
-
-        if low.endswith(("s", "es")) and low not in SINGULAR_S_NOUNS:
-            msg = (
-                f"MAE Number Violation at {where}: {word!r} looks plural. "
-                "Use a singular noun or an Identifier to avoid number ambiguity."
-            )
-            raise NumberError(msg)

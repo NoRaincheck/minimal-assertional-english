@@ -1,18 +1,30 @@
 # Minimal Assertional English (MAE)
 
-A deterministic, stateless parser for a tiny, atomic subset of English, implemented from `PLAN.md` with Lark. It turns unstructured or LLM-generated text into validated subject–predicate–object triples and emits graph records, Datalog facts, canonical MAE, or sound inferences.
+A deterministic, stateless parser for a small, atomic subset of English. It turns MAE into subject–predicate–object triples and can emit graph records, Datalog facts, canonical MAE, or sound inferences.
 
-## What it parses
+## Language rules
 
-- Recipe ingredients and steps (`examples/culinary.mae`)
-- A D&D scenario and playthrough, with story inferences (`examples/dnd.mae`)
-- LLM guardrails/instructions as assertional facts (`examples/guardrails.mae`)
+- Use only base-form verbs from the closed dictionary. For example, write `John wait.`, not `John waits.`
+- Nouns can be singular or plural. There is no number-agreement check: `Every dogs are happy.` is valid.
+- Do not use pronouns or variables. Use a proper noun such as `Fido` or `Server1` when the same named entity appears in another sentence.
+- A quantified noun such as `a dog` is one-shot. It cannot be referred to later with `the dog`.
+- A sentence can contain at most one quantifier. A quantified subject and object together are rejected as flat-scope ambiguous.
+- Sentences use transitive, intransitive, or copula forms and end with a period. The copula accepts `is` and `are` without agreement checks.
 
-## Install / run
+Examples:
+
+```text
+John wait.
+Every dogs are happy.
+John see Fido. Fido is a dog. Fido is happy.
+```
+
+## Install and run
 
 ```sh
 uv sync
-echo 'John sees a dog. Every man walks.' | uv run minimal-assertional-english --domain default
+uv run python -m wn download oewn:2025+
+echo 'John see a dog. Every man walk.' | uv run minimal-assertional-english --domain default
 uv run python examples/demo.py
 uv run pytest -q
 ```
@@ -30,7 +42,7 @@ from minimal_assertional_english import (
     run_agentic_extraction,
 )
 
-triples = parse_mae("Every goblin guards Door1.", extra_verbs=DOMAIN_VERBS["dnd"])
+triples = parse_mae("Every goblin guard Door1.", extra_verbs=DOMAIN_VERBS["dnd"])
 records = emitter.emit_triples(triples)  # Neo4j / vector DB
 facts = emitter.emit_datalog(triples)  # Prolog / symbolic solvers
 kb = KnowledgeBase(triples)
@@ -40,39 +52,28 @@ kb.infer()  # universal instantiation
 
 `run_agentic_extraction(user_input, llm)` implements the Phase 4 retry loop: the LLM is injected as a callable, invalid MAE is fed back as an error, and parsing stays deterministic. `SYSTEM_PROMPT` contains the extraction contract from the plan.
 
-## Rejection policy (no context-sensitive features)
+## Rejection examples
 
-MAE deliberately does **not** implement agreement features, anaphora resolution, or quantifier-scope tracking in the CFG. Ambiguous constructions fail with a specific `ValueError` subclass instead of being silently mis-parsed:
+| Input                               | Result             | Reason                                                                 |
+| ----------------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| `John waits.`                       | `InvalidVerbError` | Verbs must be base-form members of the closed dictionary.              |
+| `John see it.`                      | `AnaphoraError`    | Pronouns are not allowed; use a proper noun such as `Fido`.            |
+| `John see X1.`                      | `VariableError`    | Variables are not allowed; use a proper noun such as `Fido`.           |
+| `Every man see some dog.`           | `FlatScopeError`   | A sentence cannot contain both a quantified subject and object.        |
+| `John see a dog. The dog is happy.` | `MAESyntaxError`   | A quantified noun is one-shot; `the dog` is not a valid reference.     |
+| `John see a glorb.`                 | `InvalidWordError` | Common nouns and attributes must appear in Open English WordNet 2025+. |
 
-| Input                       | Error                                    | Meaning                                   |
-| --------------------------- | ---------------------------------------- | ----------------------------------------- |
-| `John wait.`                | `AgreementError`                         | finite verb must be third-person singular |
-| `Every dogs are happy.`     | `NumberError`                            | nouns are atomic singular terms           |
-| `John are happy.`           | `AgreementError`                         | the only copula is `is`                   |
-| `A man waits. He is happy.` | `AnaphoraError`                          | no pronouns; use `X1`                     |
-| `Every man sees some dog.`  | `ScopeAmbiguityError` / `FlatScopeError` | quantifier order is undefined             |
-
-`validate_lexicon()` does pre-parse rejection; finite-verb agreement is checked in the transformer; scope is checked at the transitive rule. All are actionable errors with line/column where applicable. `wait`/`waits` was added to the closed dictionary so the agreement examples above are genuine lexicon cases. `extract_mae()` feeds these failures back to the LLM during agentic retries.
-
-## Resolved spec inconsistencies
-
-The plan's prose and its own examples disagree in four places. The implementation follows the examples, which are the acceptance criteria:
-
-1. **Verb inflection.** The spec says "base-form" but all examples use third-person present (`sees`, `walks`, `likes`). Only third-person finite forms are accepted; base forms are rejected as `AgreementError`. Predicates are normalized to base form in the AST. Other inflections (`walked`, `sleeping`) are syntax errors.
-1. **Sentence-initial quantifiers.** `Every man walks.` capitalizes `every`; quantifiers accept an initial capital.
-1. **Identifiers.** The spec promises `Entity42`; the plan's regex `[A-Z][0-9]+` only accepts `X1`. Identifiers accept letters followed by digits, with priority over proper nouns.
-1. **Copula attributes.** The system prompt emits `Fido is a dog.`; the plan's grammar allows only bare attributes. Copulas accept bare lowercase words **and** quantified nouns. This does not create nested quantifiers because a type assertion is not an SVO object.
-
-`common_noun` and `adjective` share one open lowercase lexical class in MAE: nothing in the syntax distinguishes them, so separate rules would only introduce an LALR reduce/reduce conflict.
+Plural nouns and `are` are accepted without number checks. Proper nouns are exempt from WordNet lookup. Parsing requires the local `oewn:2025+` data; the setup command above downloads it once, and parsing never downloads data itself. `extract_mae()` feeds actionable verb, vocabulary, variable, pronoun, and flat-scope errors back to the LLM during agentic retries.
 
 ## Verification
 
 ```sh
-uv run pytest -q                 # 55 tests: spec examples, rejections, domains, emitters, inference, agent retry, threading
+uv run python -m wn download oewn:2025+
+uv run pytest -q
 uv run ruff format --check src tests examples
 uv run ruff check src tests examples
 uv run ty check
-uv run python examples/demo.py   # end-to-end output for all three domains
+uv run python examples/demo.py
 ```
 
-Evidence is in the test suite and `examples/demo.py`; parsing, rejection of ambiguous terms, emitters, inferences and retry behavior are all asserted there.
+The test suite covers spec examples, rejections, domains, emitters, inference, agent retries, and parser thread-safety.

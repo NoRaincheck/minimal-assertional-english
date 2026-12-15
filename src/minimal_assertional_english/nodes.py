@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 Exists = "exists"
 Forall = "forall"
@@ -16,23 +16,17 @@ class Constant:
 
 
 @dataclass(frozen=True, slots=True)
-class Variable:
-    """An identifier such as X1 or Entity42, used for cross-sentence reference."""
-
-    name: str
-
-
-@dataclass(frozen=True, slots=True)
 class QuantifiedNoun:
     """A quantified noun: exists (a/an/some) or forall (every)."""
 
     quantifier: str
     noun: str
+    source_quantifier: str | None = field(default=None, compare=False, repr=False)
 
 
 # A copula attribute is an open-class lowercase word (noun or adjective).
-Node = Constant | Variable | QuantifiedNoun | str
-SubjectNode = Constant | Variable | QuantifiedNoun
+Node = Constant | QuantifiedNoun | str
+SubjectNode = Constant | QuantifiedNoun
 
 
 @dataclass(frozen=True, slots=True)

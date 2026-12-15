@@ -5,8 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Mapping
 
-from .grammar import third_person
-from .nodes import Constant, Node, QuantifiedNoun, Triple, Variable
+from .nodes import Constant, Node, QuantifiedNoun, Triple
 from .parser import parse_mae
 
 
@@ -36,8 +35,6 @@ class MAEEmitter:
             nonlocal counter
             if isinstance(node, Constant):
                 return f"c_{node.name}"
-            if isinstance(node, Variable):
-                return node.name
             if isinstance(node, QuantifiedNoun):
                 counter += 1
                 name = f"Q{counter}"
@@ -61,8 +58,6 @@ class MAEEmitter:
         def surface(node: Node, *, initial: bool = False) -> str:
             if isinstance(node, Constant):
                 return node.name.capitalize()
-            if isinstance(node, Variable):
-                return node.name
             if isinstance(node, QuantifiedNoun):
                 quantifier = "every" if node.quantifier == "forall" else "a"
                 if initial:
@@ -73,13 +68,11 @@ class MAEEmitter:
         for t in triples:
             subject = surface(t.subject, initial=True)
             if t.object is None:
-                sentences.append(f"{subject} {third_person(t.predicate)}.")
-            elif t.predicate == "is":
-                sentences.append(f"{subject} is {surface(t.object)}.")
+                sentences.append(f"{subject} {t.predicate}.")
+            elif t.predicate in {"is", "are"}:
+                sentences.append(f"{subject} {t.predicate} {surface(t.object)}.")
             else:
-                sentences.append(
-                    f"{subject} {third_person(t.predicate)} {surface(t.object)}."
-                )
+                sentences.append(f"{subject} {t.predicate} {surface(t.object)}.")
         return "\n".join(sentences)
 
     @staticmethod
@@ -88,8 +81,6 @@ class MAEEmitter:
             return ""
         if isinstance(node, Constant):
             return f"const:{node.name}"
-        if isinstance(node, Variable):
-            return f"var:{node.name}"
         if isinstance(node, QuantifiedNoun):
             return f"{node.quantifier}:{node.noun}"
         return f"attr:{node}"

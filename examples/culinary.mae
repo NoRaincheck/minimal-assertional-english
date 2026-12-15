@@ -1,11 +1,11 @@
-Chef owns I1.
-I1 is flour.
-I2 is sugar.
-I3 is butter.
-Chef measures I1.
-Chef mixes I1.
-Chef adds I2.
-Chef heats I3.
-I1 is dry.
-I2 is sweet.
-Some chef bakes I1.
+Chef own Ingredient1.
+Ingredient1 is flour.
+Ingredient2 is sugar.
+Ingredient3 is butter.
+Chef measure Ingredient1.
+Chef mix Ingredient1.
+Chef add Ingredient2.
+Chef heat Ingredient3.
+Ingredient1 is dry.
+Ingredient2 is sweet.
+Some chef bake Ingredient1.

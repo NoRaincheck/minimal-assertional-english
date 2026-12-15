@@ -2,26 +2,28 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import re
+from collections.abc import Iterable
 from functools import lru_cache
 from typing import Any, cast
 
 from lark import Lark, Transformer, exceptions
 
-from .errors import AgreementError, FlatScopeError, MAEError, MAESyntaxError
-from .grammar import build_grammar, third_person, verb_forms
-from .lexical import validate_lexicon
-from .nodes import Constant, QuantifiedNoun, SubjectNode, Triple, Variable
+from .errors import FlatScopeError, InvalidVerbError, MAEError, MAESyntaxError
+from .grammar import build_grammar
+from .lexical import require_english_word, validate_lexicon, validate_verbs
+from .lexicon import DEFAULT_VERBS
+from .nodes import Constant, QuantifiedNoun, SubjectNode, Triple
 
-Node = Constant | Variable | QuantifiedNoun | str
+Node = Constant | QuantifiedNoun | str
 
 
 class MAETransformer(Transformer):
     """Stateless transformer: builds triples and enforces flat scope."""
 
-    def __init__(self, forms: Mapping[str, str]) -> None:
+    def __init__(self, valid_verbs: Iterable[str]) -> None:
         super().__init__()
-        self._forms = dict(forms)
+        self._valid_verbs = set(valid_verbs)
 
     def start(self, sentences: list[list[Triple]]) -> list[Triple]:
         return [triple for group in sentences for triple in group]
@@ -39,10 +41,10 @@ class MAETransformer(Transformer):
 
     def copula(self, children: list[Any]) -> list[Triple]:
         subject = cast(SubjectNode, children[0])
-        return [Triple(subject, "is", cast(Node, children[2]))]
-
-    def copula_is(self, children: list[Any]) -> str:
-        return str(children[0])
+        copula = str(children[1]).lower()
+        attribute = cast(Node, children[2])
+        self._validate_scope(subject, attribute)
+        return [Triple(subject, copula, attribute)]
 
     def subject(self, children: list[Node]) -> Node:
         return children[0]
@@ -53,49 +55,55 @@ class MAETransformer(Transformer):
     def proper_noun(self, children: list[Any]) -> Constant:
         return Constant(str(children[0]).lower())
 
-    def identifier(self, children: list[Any]) -> Variable:
-        return Variable(str(children[0]))
-
     def common_noun(self, children: list[Any]) -> str:
         return str(children[0])
 
     def verb(self, children: list[Any]) -> str:
         surface = str(children[0])
-        try:
-            base = self._forms[surface]
-        except KeyError as exc:
-            msg = f"Unknown MAE verb: {surface!r}"
-            raise MAEError(msg) from exc
-        if surface == base:
-            msg = (
-                f"MAE Agreement Violation: finite verb {surface!r} is base form. "
-                f"MAE subjects are singular; use {third_person(base)!r}."
-            )
-            raise AgreementError(msg)
-        return base
+        if surface not in self._valid_verbs:
+            raise self._invalid_verb(surface)
+        require_english_word(surface, part_of_speech="v")
+        return surface
 
     def quantifier(self, children: list[Any]) -> str:
         return str(children[0]).lower()
 
     def quantified_noun(self, children: list[Any]) -> QuantifiedNoun:
         quantifier, noun = str(children[0]), str(children[1])
+        require_english_word(noun, part_of_speech="n")
         kind = "forall" if quantifier == "every" else "exists"
-        return QuantifiedNoun(kind, noun)
+        return QuantifiedNoun(kind, noun, str(children[0]).lower())
 
     def attribute(self, children: list[Node]) -> Node:
-        return children[0]
+        attribute = children[0]
+        if isinstance(attribute, str):
+            require_english_word(attribute)
+        return attribute
 
     @staticmethod
     def _validate_scope(subject: Node, obj: Node | None) -> None:
         if isinstance(subject, QuantifiedNoun) and isinstance(obj, QuantifiedNoun):
+            subject_quantifier = subject.source_quantifier or (
+                "every" if subject.quantifier == "forall" else "some"
+            )
+            object_quantifier = obj.source_quantifier or (
+                "every" if obj.quantifier == "forall" else "some"
+            )
             msg = (
-                "MAE Scope Ambiguity: quantifier order is undefined when a sentence "
-                f"has both a quantified subject ({subject.quantifier} {subject.noun}) "
-                f"and quantified object ({obj.quantifier} {obj.noun}); it cannot be "
-                "decided by a CFG. Use an Identifier across sentences, e.g. "
-                "'Every man sees X1. X1 is a dog.'"
+                "MAE Flat Scope Violation: Cannot have both "
+                f"'{subject_quantifier}' and '{object_quantifier}' in one sentence. "
+                "Use a Proper Noun like Fido across multiple sentences."
             )
             raise FlatScopeError(msg)
+
+    @staticmethod
+    def _invalid_verb(
+        surface: str, valid_verbs: Iterable[str] = DEFAULT_VERBS
+    ) -> InvalidVerbError:
+        choices = ", ".join(sorted(valid_verbs))
+        return InvalidVerbError(
+            f"Invalid verb '{surface}'. Must be base-form from: {choices}"
+        )
 
 
 class MAEParser:
@@ -104,14 +112,32 @@ class MAEParser:
     def __init__(self, extra_verbs: Iterable[str] = ()) -> None:
         extras = tuple(sorted({v.lower() for v in extra_verbs}))
         self.extra_verbs = extras
+        self.valid_verbs = sorted({*DEFAULT_VERBS, *extras})
+        validate_verbs(tuple(self.valid_verbs))
         self.grammar = build_grammar(extras)
         self._lark = Lark(self.grammar, parser="lalr", start="start")
-        self._transformer = MAETransformer(verb_forms(extras))
+        self._transformer = MAETransformer(self.valid_verbs)
 
     def parse(self, text: str) -> list[Triple]:
-        validate_lexicon(text, extra_verbs=self.extra_verbs)
+        validate_lexicon(text)
         try:
             tree = self._lark.parse(text)
+        except exceptions.UnexpectedToken as exc:
+            sentence_start = text.rfind(".", 0, exc.token.start_pos) + 1
+            words_before_token = set(
+                re.findall(r"[a-z]+", text[sentence_start : exc.token.start_pos])
+            )
+            if (
+                "VERB" in exc.expected
+                and exc.token.type == "COMMON_NOUN"
+                and str(exc.token).lower() not in {"a", "an", "some", "every"}
+                and not words_before_token.intersection(self.valid_verbs)
+            ):
+                raise MAETransformer._invalid_verb(
+                    str(exc.token), self.valid_verbs
+                ) from exc
+            msg = f"MAE syntax error at line {exc.line}, column {exc.column}: {exc}"
+            raise MAESyntaxError(msg) from exc
         except exceptions.UnexpectedInput as exc:
             msg = f"MAE syntax error at line {exc.line}, column {exc.column}: {exc}"
             raise MAESyntaxError(msg) from exc

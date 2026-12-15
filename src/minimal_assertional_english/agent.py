@@ -7,10 +7,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from .errors import (
-    AgreementError,
     AnaphoraError,
+    InvalidVerbError,
+    InvalidWordError,
     MAEError,
     ScopeAmbiguityError,
+    VariableError,
 )
 from .lexicon import SYSTEM_PROMPT
 from .nodes import Triple
@@ -33,7 +35,6 @@ _PROSE_MARKERS = frozenset(
         "but",
         "was",
         "were",
-        "are",
         "have",
         "has",
         "had",
@@ -44,7 +45,13 @@ _PROSE_MARKERS = frozenset(
         "named",
     }
 )
-_FEEDBACK_ERRORS = (AnaphoraError, AgreementError, ScopeAmbiguityError)
+_FEEDBACK_ERRORS = (
+    AnaphoraError,
+    InvalidVerbError,
+    InvalidWordError,
+    ScopeAmbiguityError,
+    VariableError,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,7 +66,7 @@ def extract_mae(raw: str, *, extra_verbs: Iterable[str] = ()) -> str:
     """Keep MAE sentences from an LLM reply, stripping prose and fences.
 
     A sentence is kept when it parses, or when it hits a semantic failure that
-    the LLM can fix (agreement, anaphora, scope). Pure prose is dropped.
+    the LLM can fix (verbs, variables, anaphora, scope). Pure prose is dropped.
     """
     kept: list[str] = []
     cleaned = "\n".join(
@@ -81,8 +88,16 @@ def extract_mae(raw: str, *, extra_verbs: Iterable[str] = ()) -> str:
     return "\n".join(kept)
 
 
-def build_prompt(user_input: str, errors: tuple[str, ...]) -> str:
+def build_prompt(
+    user_input: str,
+    errors: tuple[str, ...],
+    *,
+    extra_verbs: Iterable[str] = (),
+) -> str:
     prompt = SYSTEM_PROMPT
+    domain_verbs = sorted(set(extra_verbs))
+    if domain_verbs:
+        prompt += "\nAdditional allowed domain verbs: " + ", ".join(domain_verbs) + "."
     if errors:
         prompt += "\nThe previous output was rejected:\n" + "\n".join(
             f"- {error}" for error in errors
@@ -106,14 +121,16 @@ def run_agentic_extraction(
     if max_attempts < 1:
         msg = "max_attempts must be at least 1"
         raise ValueError(msg)
+    verbs = tuple(extra_verbs)
     errors: list[str] = []
     last_mae = ""
     for attempt in range(1, max_attempts + 1):
         last_mae = extract_mae(
-            llm(build_prompt(user_input, tuple(errors))), extra_verbs=extra_verbs
+            llm(build_prompt(user_input, tuple(errors), extra_verbs=verbs)),
+            extra_verbs=verbs,
         )
         try:
-            triples = parse_mae(last_mae, extra_verbs=extra_verbs)
+            triples = parse_mae(last_mae, extra_verbs=verbs)
         except MAEError as exc:
             errors.append(str(exc))
             continue

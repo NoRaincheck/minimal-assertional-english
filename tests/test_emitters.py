@@ -13,7 +13,7 @@ from minimal_assertional_english import (
 
 
 def test_emit_triples() -> None:
-    triples = parse_mae("John sees a dog. Entity1 is happy.")
+    triples = parse_mae("John see a dog. Server1 is happy.")
     assert emitter.emit_triples(triples) == [
         {
             "subject": "const:john",
@@ -21,7 +21,7 @@ def test_emit_triples() -> None:
             "object": "exists:dog",
         },
         {
-            "subject": "var:Entity1",
+            "subject": "const:server1",
             "predicate": "is",
             "object": "attr:happy",
         },
@@ -29,36 +29,42 @@ def test_emit_triples() -> None:
 
 
 def test_emit_json_is_valid_json() -> None:
-    records = json.loads(emitter.emit_json(parse_mae("John likes Fido.")))
+    records = json.loads(emitter.emit_json(parse_mae("John like Fido.")))
     assert records == [
         {"subject": "const:john", "predicate": "like", "object": "const:fido"}
     ]
 
 
 def test_emit_datalog() -> None:
-    output = emitter.emit_datalog(parse_mae("Every man walks. John sees a dog."))
+    output = emitter.emit_datalog(parse_mae("Every man walk. John see a dog."))
     assert "walk(Q1)." in output
     assert "man(Q1). % forall man" in output
-    assert "sees" not in output  # predicates are normalized to base form
+    assert "sees" not in output
     assert "see(c_john, Q2)." in output
 
 
 def test_emit_mae_round_trip() -> None:
-    text = "John sees a dog. Every man walks. Entity1 is happy. Fido is a dog."
+    text = "John see a dog. Every man walk. Server1 is happy. Fido is a dog."
     assert verify_round_trip(text)
     emitted = emitter.emit_mae(parse_mae(text))
     assert len(emitted.splitlines()) == 4
     assert parse_mae(emitted) == parse_mae(text)
-    assert emitted.startswith("John sees a dog.\nEvery man walks.")
+    assert emitted.startswith("John see a dog.\nEvery man walk.")
+
+
+def test_emit_mae_preserves_copula_form_without_agreement_checks() -> None:
+    text = "Every dogs are happy."
+    assert verify_round_trip(text)
+    assert emitter.emit_mae(parse_mae(text)) == text
 
 
 def test_domain_round_trips() -> None:
     samples = {
-        "default": "John sees Fido.",
-        "culinary": "Chef mixes I1.",
-        "dnd": "Hero1 attacks Goblin1.",
-        "guardrails": "Assistant follows Policy1.",
-        "all": "Hero1 attacks Goblin1.",
+        "default": "John see Fido.",
+        "culinary": "Chef mix Ingredient1.",
+        "dnd": "Hero1 attack Goblin1.",
+        "guardrails": "Assistant follow Policy1.",
+        "all": "Hero1 attack Goblin1.",
     }
     for domain, verbs in DOMAIN_VERBS.items():
         assert verify_round_trip(samples[domain], extra_verbs=verbs)
