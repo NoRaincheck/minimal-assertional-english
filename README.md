@@ -68,7 +68,6 @@ Plural nouns and `are` are accepted without number checks. Proper nouns are exem
 ## Documentation
 
 - [docs/spec.md](docs/spec.md) — normative MAE language/parser specification.
-- [docs/README.md](docs/README.md) — docs index.
 
 ## Verification
 
