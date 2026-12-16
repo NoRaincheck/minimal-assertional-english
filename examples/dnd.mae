@@ -3,8 +3,8 @@ Every goblin guard Door1.
 Hero1 is a hero.
 Every hero is brave.
 Hero1 attack Goblin1.
-Hero1 hit Goblin1.
-Goblin1 is hurt.
-Hero1 open Door1.
-Treasure1 is gold.
-Hero1 take Treasure1.
+If Hero1 hit Goblin1 then Goblin1 is hurt.
+Rogue1 find Key1.
+Rogue1 open Door1.
+A goblin which guard Door1 walk.
+Hero1 take Treasure1 or Hero1 rescue Prisoner1.

@@ -5,7 +5,7 @@ Ingredient3 is butter.
 Chef measure Ingredient1.
 Chef mix Ingredient1.
 Chef add Ingredient2.
-Chef heat Ingredient3.
+If Chef heat Ingredient3 then Chef bake Ingredient1.
 Ingredient1 is dry.
 Ingredient2 is sweet.
-Some chef bake Ingredient1.
+1 cup of flour and 2 boiled eggs.
