@@ -16,6 +16,28 @@ DEFAULT_VERBS: tuple[str, ...] = (
     "sleep",
 )
 
+# Closed adverb set. Reserving these tokens (and excluding them from WORD)
+# removes the adverb-vs-object ambiguity that a broad -ly regex would create.
+DEFAULT_ADVERBS: tuple[str, ...] = (
+    "quickly",
+    "slowly",
+    "silently",
+    "loudly",
+    "carefully",
+    "happily",
+    "safely",
+    "gently",
+    "calmly",
+    "boldly",
+    "softly",
+    "immediately",
+    "finally",
+    "usually",
+    "always",
+    "never",
+    "often",
+)
+
 # Domain extensions. MAE keeps verbs closed per *pipeline*, so each domain
 # supplies its own finite list instead of letting an LLM invent synonyms.
 CULINARY_VERBS: tuple[str, ...] = (
@@ -45,6 +67,27 @@ DND_VERBS: tuple[str, ...] = (
     "cast",
     "rescue",
     "block",
+)
+
+# Tabletop/setup verbs for lightweight character/scenario setup prose.
+TABLETOP_VERBS: tuple[str, ...] = (
+    "choose",
+    "pick",
+    "select",
+    "grab",
+    "make",
+    "roll",
+    "use",
+    "spend",
+    "recover",
+    "face",
+    "fight",
+    "start",
+    "need",
+    "lose",
+    "gain",
+    "have",
+    "become",
 )
 
 GUARDRAIL_VERBS: tuple[str, ...] = (
@@ -95,13 +138,10 @@ PRONOUNS: frozenset[str] = frozenset(
         "theirs",
         "themselves",
         "this",
-        "that",
         "these",
         "those",
-        "who",
         "whom",
         "whose",
-        "which",
         "what",
         "where",
         "when",
@@ -118,9 +158,10 @@ PRONOUNS: frozenset[str] = frozenset(
 DOMAIN_VERBS: dict[str, tuple[str, ...]] = {
     "default": (),
     "culinary": CULINARY_VERBS,
-    "dnd": DND_VERBS,
+    "dnd": DND_VERBS + TABLETOP_VERBS,
+    "tabletop": TABLETOP_VERBS,
     "guardrails": GUARDRAIL_VERBS,
-    "all": CULINARY_VERBS + DND_VERBS + GUARDRAIL_VERBS,
+    "all": CULINARY_VERBS + DND_VERBS + TABLETOP_VERBS + GUARDRAIL_VERBS,
 }
 
 SYSTEM_PROMPT = """You are a data extraction engine. Translate messy user input into Minimal Assertional English (MAE).

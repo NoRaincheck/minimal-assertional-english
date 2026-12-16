@@ -9,6 +9,10 @@ class MAESyntaxError(MAEError):
     """Input does not conform to the MAE grammar."""
 
 
+class AmbiguityError(MAEError):
+    """Input has more than one parse tree, or a scope decision was deferred."""
+
+
 class ScopeAmbiguityError(MAEError):
     """Quantifier order would require scope tracking (flat scope violation)."""
 

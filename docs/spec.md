@@ -183,6 +183,33 @@ verb             ::= <configured base-form verb>
 
 The implementation grammar is defined in `src/minimal_assertional_english/mae.lark` and injected with the active verb list by `grammar.build_grammar()`.
 
+### 3.4 ACE-inspired controlled forms (unique parse)
+
+The grammar is an Attempto Controlled English-inspired subset with a
+*structural* uniqueness guarantee. The parser uses Lark Earley with
+`ambiguity="explicit"` and rejects any forest with more than one derivation
+(`AmbiguityError`). The parse tree maps directly to the AST (no DRS/semantic
+pass).
+
+Accepted controlled forms:
+
+- **Coordination:** `John walk and bark.` (shared-subject predicate
+  coordination) and `John walk and Fido bark.` / `John walk or Fido bark.`
+  (clause coordination). Mixed `and`/`or` in one chain is rejected.
+- **Conditionals:** `If John walk then Fido bark.` (`then` is mandatory).
+- **Negation/modality/adverbs:** `John not walk.`, `No dog bark.`,
+  `Fido is not happy.`, `John can not walk quickly.` (closed modal and adverb
+  sets; adverbs are WordNet `r`).
+- **Complements:** `John know that Fido bark.` (the complement is a full
+  controlled clause).
+- **Relative clauses:** `A dog which chase Fido walk.` / `Fido is a dog which chase a cat.` (restrictive; `which`/`who`/`that`, attached before `of`/`with`).
+- **Imperatives/items:** `Grab 3 karma tokens.`, `1 cup of rice and 2 boiled eggs.`
+
+Still disallowed for ambiguity/statelessness: pronouns/definite `the`,
+variables, noun-phrase coordination, PP attachment choices beyond the fixed
+`of`/`with` slots, mixed connective precedence, and quantified subject+object
+in one clause (flat scope).
+
 ## 4. Semantic constraints
 
 ### 4.1 Flat scope

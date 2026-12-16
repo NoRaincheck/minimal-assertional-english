@@ -63,6 +63,7 @@ def test_domain_round_trips() -> None:
         "default": "John see Fido.",
         "culinary": "Chef mix Ingredient1.",
         "dnd": "Hero1 attack Goblin1.",
+        "tabletop": "Alex choose Trait1.",
         "guardrails": "Assistant follow Policy1.",
         "all": "Hero1 attack Goblin1.",
     }

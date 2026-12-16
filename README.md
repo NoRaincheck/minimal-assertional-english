@@ -10,6 +10,7 @@ A deterministic, stateless parser for a small, atomic subset of English. It turn
 - A quantified noun such as `a dog` is one-shot. It cannot be referred to later with `the dog`.
 - A sentence can contain at most one quantifier. A quantified subject and object together are rejected as flat-scope ambiguous.
 - Sentences use transitive, intransitive, or copula forms and end with a period. The copula accepts `is` and `are` without agreement checks.
+- ACE-inspired controlled forms are supported with **one parse tree per accepted input** (no semantic disambiguation pass): clause/predicate coordination (`and`/`or`, but never mixed in one chain), `if ... then ...`, negation (`not`/`no`), modals (`can/must/may/should`), `-ly` adverbs, `that`-complements, and restrictive relative clauses (`which`/`who`/`that`). Ambiguous forms (e.g. mixed `and`/`or`) are rejected with `AmbiguityError`.
 
 Examples:
 

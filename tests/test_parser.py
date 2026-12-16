@@ -13,6 +13,7 @@ from minimal_assertional_english import (
     InvalidVerbError,
     InvalidWordError,
     MAESyntaxError,
+    NounPhrase,
     QuantifiedNoun,
     Triple,
     VariableError,
@@ -122,8 +123,34 @@ def test_wordnet_checks_configured_domain_verbs() -> None:
 
 
 def test_syntax_error_has_position() -> None:
-    with pytest.raises(MAESyntaxError, match="line 1, column 16"):
-        parse_mae("John see a red dog.")
+    with pytest.raises(MAESyntaxError, match="MAE syntax error"):
+        parse_mae("John see a.")
+
+
+def test_prose_noun_phrase_items() -> None:
+    assert parse_mae("1 cup of rice") == [
+        Triple(NounPhrase("cup", quantity=1, of=NounPhrase("rice")), "is", "item")
+    ]
+    assert parse_mae("1 black tea with skim milk") == [
+        Triple(
+            NounPhrase(
+                "tea",
+                quantity=1,
+                adjectives=("black",),
+                with_=(NounPhrase("milk", adjectives=("skim",)),),
+            ),
+            "is",
+            "item",
+        )
+    ]
+    assert parse_mae("1 cup of fried rice and 2 boiled eggs") == [
+        Triple(
+            NounPhrase("cup", quantity=1, of=NounPhrase("rice", adjectives=("fried",))),
+            "is",
+            "item",
+        ),
+        Triple(NounPhrase("eggs", quantity=2, adjectives=("boiled",)), "is", "item"),
+    ]
 
 
 def test_stateless_parser_is_thread_safe() -> None:

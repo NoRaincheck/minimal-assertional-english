@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from .agent import AgentResult, build_prompt, extract_mae, run_agentic_extraction
 from .emitters import MAEEmitter, emitter, verify_round_trip
 from .errors import (
+    AmbiguityError,
     AnaphoraError,
     FlatScopeError,
     InvalidVerbError,
@@ -26,9 +27,31 @@ from .lexicon import (
     DOMAIN_VERBS,
     GUARDRAIL_VERBS,
     SYSTEM_PROMPT,
+    TABLETOP_VERBS,
 )
-from .nodes import Constant, QuantifiedNoun, Triple
-from .parser import MAEParser, parse_mae
+from .nodes import (
+    Conditional,
+    Connective,
+    Constant,
+    Imperative,
+    Item,
+    NounPhrase,
+    Predicate,
+    QuantifiedNoun,
+    RelativeClause,
+    RelativeRef,
+    Statement,
+    Triple,
+    to_triples,
+)
+from .parser import (
+    MAEParser,
+    assert_unambiguous,
+    count_parses,
+    parse_mae,
+    parse_statements,
+    parse_tree,
+)
 from .query import KnowledgeBase
 
 __all__ = [
@@ -38,27 +61,43 @@ __all__ = [
     "DOMAIN_VERBS",
     "GUARDRAIL_VERBS",
     "SYSTEM_PROMPT",
+    "TABLETOP_VERBS",
     "AgentResult",
+    "AmbiguityError",
     "AnaphoraError",
+    "Conditional",
+    "Connective",
     "Constant",
     "FlatScopeError",
+    "Imperative",
     "InvalidVerbError",
     "InvalidWordError",
+    "Item",
     "KnowledgeBase",
     "MAEEmitter",
     "MAEError",
     "MAEParser",
     "MAESyntaxError",
+    "NounPhrase",
+    "Predicate",
     "QuantifiedNoun",
+    "RelativeClause",
+    "RelativeRef",
     "ScopeAmbiguityError",
+    "Statement",
     "Triple",
     "VariableError",
     "WordNetUnavailableError",
+    "assert_unambiguous",
     "build_prompt",
+    "count_parses",
     "emitter",
     "extract_mae",
     "parse_mae",
+    "parse_statements",
+    "parse_tree",
     "run_agentic_extraction",
+    "to_triples",
     "verify_round_trip",
 ]
 

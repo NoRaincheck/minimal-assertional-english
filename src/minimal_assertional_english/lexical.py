@@ -54,6 +54,31 @@ def is_english_word(form: str, *, part_of_speech: str | None = None) -> bool:
     return _has_word(form.casefold(), part_of_speech)
 
 
+@lru_cache(maxsize=8192)
+def _wordnet_pos(form: str) -> frozenset[str]:
+    with _WORDNET_LOCK:
+        return frozenset(word.pos for word in _english_wordnet().words(form))
+
+
+def wordnet_pos(form: str) -> frozenset[str]:
+    """WordNet POS tags for a surface form (noun=n, verb=v, adjective=a/s, adverb=r).
+
+    Used to gate open-class words. When a form has several POS tags the CFG
+    slot decides its category, so POS information never creates a second parse.
+    """
+    return _wordnet_pos(form.casefold())
+
+
+def require_wordnet_pos(form: str, *parts_of_speech: str) -> None:
+    """Require that WordNet gives ``form`` at least one of ``parts_of_speech``."""
+    tags = wordnet_pos(form)
+    if not tags.intersection(parts_of_speech):
+        raise InvalidWordError(
+            f"Invalid WordNet category for '{form}': expected "
+            f"{'/'.join(parts_of_speech)}, found {sorted(tags) or 'none'}."
+        )
+
+
 def is_english_verb_lemma(form: str) -> bool:
     """Check that a configured MAE verb is a base-form English verb."""
     with _WORDNET_LOCK:
@@ -75,6 +100,17 @@ def validate_verbs(verbs: tuple[str, ...]) -> None:
         if not is_english_verb_lemma(verb):
             msg = (
                 f"Invalid configured verb '{verb}'. It must be a base-form verb "
+                "in Open English WordNet 2025+."
+            )
+            raise InvalidWordError(msg)
+
+
+def validate_adverbs(adverbs: tuple[str, ...]) -> None:
+    """Ensure the closed adverb set contains only WordNet adverbs."""
+    for adverb in adverbs:
+        if not is_english_word(adverb, part_of_speech="r"):
+            msg = (
+                f"Invalid configured adverb '{adverb}'. It must be an adverb "
                 "in Open English WordNet 2025+."
             )
             raise InvalidWordError(msg)
