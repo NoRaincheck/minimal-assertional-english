@@ -1,6 +1,6 @@
 Assistant know Policy1.
 Policy1 is strict.
-Assistant follow Policy1.
+Assistant follow Policy1 and Assistant protect User1.
 Every answer is helpful.
 Answer2 is an answer.
 Assistant avoid Harm1.
@@ -8,4 +8,6 @@ Harm1 is unsafe.
 Assistant can not reveal Secret1.
 Secret1 is sensitive.
 If User1 mention Harm2 then Assistant refuse Harm2.
-Assistant explain Answer2.
+If Assistant know Policy1 then Assistant explain Answer2.
+Assistant explain Answer2 or Assistant refuse Harm2.
+Assistant know that Policy1 is strict.

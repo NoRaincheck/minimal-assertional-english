@@ -17,6 +17,7 @@ HERE = Path(__file__).parent
 
 EXAMPLES = [
     ("core", "core.mae", ()),
+    ("complex", "complex.mae", ()),
     ("culinary", "culinary.mae", DOMAIN_VERBS["culinary"]),
     ("dnd", "dnd.mae", DOMAIN_VERBS["dnd"]),
     ("guardrails", "guardrails.mae", DOMAIN_VERBS["guardrails"]),
