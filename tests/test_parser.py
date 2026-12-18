@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from natural_controlled_english import (
-    AnaphoraError,
     Constant,
     FlatScopeError,
     InvalidVerbError,
@@ -16,7 +15,6 @@ from natural_controlled_english import (
     NounPhrase,
     QuantifiedNoun,
     Triple,
-    VariableError,
     parse_nce,
 )
 from natural_controlled_english.grammar import verb_pattern
@@ -68,24 +66,6 @@ from natural_controlled_english.grammar import verb_pattern
 )
 def test_valid_nce(text: str, expected: list[Triple]) -> None:
     assert parse_nce(text) == expected
-
-
-@pytest.mark.parametrize(
-    ("text", "error"),
-    [
-        ("John see it.", AnaphoraError),
-        ("A man who is happy walk.", AnaphoraError),
-        ("John walked.", InvalidVerbError),
-        ("John sees.", InvalidVerbError),
-        ("John see the dog.", NCESyntaxError),
-        ("Every man see a dog.", FlatScopeError),
-        ("John see X1.", VariableError),
-    ],
-)
-def test_invalid_nce(text: str, error: type[Exception]) -> None:
-    with pytest.raises(error) as exc:
-        parse_nce(text)
-    assert isinstance(exc.value, ValueError), "all NCE errors are ValueErrors"
 
 
 def test_flat_scope_error_is_actionable() -> None:

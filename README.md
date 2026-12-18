@@ -68,7 +68,6 @@ Plural nouns and `are` are accepted without number checks. Proper nouns are exem
 
 ## Documentation
 
-- [docs/README.md](docs/README.md) — documentation map and reading order.
 - [NATURAL_ENGLISH_SPEC.md](NATURAL_ENGLISH_SPEC.md) — normative natural-English language target.
 - [docs/nce-implementation.md](docs/nce-implementation.md) — current runtime boundary and implementation roadmap.
 - [docs/spec.md](docs/spec.md) — strict assertion-oriented NCE core reference.

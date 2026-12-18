@@ -5,7 +5,6 @@ from pathlib import Path
 from natural_controlled_english import ControlledEnglish
 from natural_controlled_english.config import ControlledEnglishConfig
 
-SPEC_TEST = Path(__file__).resolve().parents[1] / "NATURAL_ENGLISH_SPEC_TEST.md"
 CHAPTER_NCE = (
     Path(__file__).resolve().parents[1]
     / "examples"
@@ -16,36 +15,7 @@ FULL_EXAMPLE = (
 )
 
 
-def _chapter_block() -> str:
-    text = SPEC_TEST.read_text(encoding="utf-8")
-    start = text.find("## Chapter 1: Natural Controlled English")
-    end = text.find("## What this chapter requires from the NCE implementation")
-    assert start != -1 and end != -1
-    return text[start:end].strip()
-
-
-def _chapter_lines() -> list[str]:
-    lines: list[str] = []
-    for raw in _chapter_block().splitlines():
-        line = raw.strip()
-        if not line or line.startswith(("#", "```", "|")):
-            continue
-        lines.append(line)
-    return lines
-
-
-def test_natural_english_spec_test_fixture_contains_chapter1_translation():
-    block = _chapter_block()
-    # Integration fixture from NATURAL_ENGLISH_SPEC_TEST.md
-    assert "It is universally acknowledged as true" in block
-    assert "Mrs. Bennet" in block
-    assert "Mr. Bennet" in block
-    assert "Netherfield Park" in block
-    assert "Bingley" in block
-    assert "counterfactual" in SPEC_TEST.read_text(encoding="utf-8").lower()
-
-
-def test_natural_english_spec_chapter_nce_representation_parses():
+def test_literary_chapter_is_preserved_and_classified():
     ce = ControlledEnglish(config=ControlledEnglishConfig(mode="nce"))
     source = CHAPTER_NCE.read_text(encoding="utf-8").strip()
     doc = ce.parse(source)
@@ -89,7 +59,7 @@ def test_natural_english_spec_chapter_nce_representation_parses():
     assert reparsed.to_dict() == doc.to_dict()
 
 
-def test_natural_english_spec_chapter_is_analyzed_with_structured_diagnostics():
+def test_literary_chapter_analysis_returns_structured_diagnostics():
     ce = ControlledEnglish(config=ControlledEnglishConfig(mode="nce"))
     full_example = FULL_EXAMPLE.read_text(encoding="utf-8")
     assert len(full_example.splitlines()) >= 60

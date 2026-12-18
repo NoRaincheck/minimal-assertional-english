@@ -1,7 +1,8 @@
 """Public Controlled English facade.
 
 This is an incremental compatibility layer over the existing NCE parser.
-It exposes the target API shape from SPEC.md while preserving current behavior.
+It exposes the target API shape from NATURAL_ENGLISH_SPEC.md while preserving
+current behavior.
 """
 
 from __future__ import annotations

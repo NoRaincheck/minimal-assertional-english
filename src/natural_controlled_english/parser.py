@@ -629,7 +629,7 @@ class NCEParser:
         if parses != 1:
             raise AmbiguityError(
                 f"NCE ambiguity violation: {parses} parse trees for {text!r}. "
-                "Rephrase using the controlled subset (see docs/plan.md)."
+                "Rephrase using the controlled subset (see docs/spec.md)."
             )
         return derived
 
@@ -662,7 +662,7 @@ class NCEParser:
         if parses != 1:
             raise AmbiguityError(
                 f"NCE ambiguity violation: {parses} parse trees for {text!r}. "
-                "Rephrase using the controlled subset (see docs/plan.md)."
+                "Rephrase using the controlled subset (see docs/spec.md)."
             )
         try:
             return cast(list[Statement], transformer.transform(derived))
