@@ -10,14 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .semantic_renderer import render_node as render_semantic_node
 from .config import DEFAULT_CONFIG, ControlledEnglishConfig
+from .emitters import emitter
 from .errors import NCEError, ResourceLimitError, RoundTripError
 from .extensions.registry import load_extensions
-from .semantic_interpreter import interpret
 from .narrative import looks_like_literary_nce, parse_narrative
 from .parser import NCEParser
-from .emitters import emitter
+from .semantic_interpreter import interpret
+from .semantic_renderer import render_node as render_semantic_node
 from .validator import ValidationResult, validate_text
 
 
@@ -42,7 +42,9 @@ class ControlledEnglish:
         allow_definite_article = (
             self.config.allow_definite_article or self.config.mode == "literary"
         )
-        allow_open_verbs = self.config.allow_open_verbs or self.config.mode == "literary"
+        allow_open_verbs = (
+            self.config.allow_open_verbs or self.config.mode == "literary"
+        )
         self._parser = NCEParser(
             extra_verbs=merged,
             allow_pronouns=allow_pronouns,

@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 from natural_controlled_english import (
-    ControlledEnglish,
     DOMAIN_VERBS,
+    ControlledEnglish,
     KnowledgeBase,
     emitter,
     parse_nce,
@@ -34,7 +34,9 @@ def main() -> None:
             # Literary NCE is a document-level mode, not the assertion
             # grammar used by the domain examples.
             document = ControlledEnglish().parse(text)
-            print(f"===== {domain.upper()} ({len(document.sentences)} paragraphs) =====")
+            print(
+                f"===== {domain.upper()} ({len(document.sentences)} paragraphs) ====="
+            )
             print(json.dumps(document.to_dict(), indent=2))
             print()
             continue

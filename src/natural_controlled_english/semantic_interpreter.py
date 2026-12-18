@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 from . import nodes as nce
+from .errors import RelationshipAmbiguityError
 from .semantic_ast import nodes as ast
 from .semantic_ast.normalization import normalize_document
-from .errors import RelationshipAmbiguityError
 from .semantics.relationships import resolve_relationship
 
 
