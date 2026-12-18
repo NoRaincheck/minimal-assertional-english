@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import argparse
-import sys
 from collections.abc import Sequence
 
 from .agent import AgentResult, build_prompt, extract_mae, run_agentic_extraction
+from .api import ControlledEnglish
 from .emitters import MAEEmitter, emitter, verify_round_trip
 from .errors import (
     AmbiguityError,
@@ -68,6 +67,7 @@ __all__ = [
     "Conditional",
     "Connective",
     "Constant",
+    "ControlledEnglish",
     "FlatScopeError",
     "Imperative",
     "InvalidVerbError",
@@ -103,26 +103,9 @@ __all__ = [
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Parse Minimal Assertional English")
-    ap.add_argument("text", nargs="?", help="MAE text (reads stdin when omitted)")
-    ap.add_argument("--domain", choices=sorted(DOMAIN_VERBS), default="all")
-    group = ap.add_mutually_exclusive_group()
-    group.add_argument("--json", action="store_true", help="emit SPO JSON")
-    group.add_argument("--datalog", action="store_true", help="emit Datalog facts")
-    group.add_argument("--mae", action="store_true", help="emit canonical MAE")
-    group.add_argument("--infer", action="store_true", help="emit inferred facts")
-    args = ap.parse_args(argv)
+    from .cli import main as cli_main
 
-    text = args.text if args.text is not None else sys.stdin.read()
-    triples = parse_mae(text, extra_verbs=DOMAIN_VERBS[args.domain])
-    if args.datalog:
-        print(emitter.emit_datalog(triples))
-    elif args.mae:
-        print(emitter.emit_mae(triples))
-    elif args.infer:
-        print(emitter.emit_json(KnowledgeBase(triples).infer()))
-    else:
-        print(emitter.emit_json(triples))
+    cli_main(argv)
 
 
 if __name__ == "__main__":

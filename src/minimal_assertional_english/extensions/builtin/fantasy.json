@@ -1,0 +1,10 @@
+{
+  "name": "fantasy",
+  "lexicon": {
+    "castle": {"lemma": "castle", "pos": "noun", "semantic_types": ["location"]},
+    "chamber": {"lemma": "chamber", "pos": "noun", "semantic_types": ["location"]},
+    "hunter": {"lemma": "hunter", "pos": "noun", "semantic_types": ["person"]},
+    "sword": {"lemma": "sword", "pos": "noun", "semantic_types": ["artifact"]},
+    "merchant": {"lemma": "merchant", "pos": "noun", "semantic_types": ["person"]}
+  }
+}

@@ -1,0 +1,90 @@
+// Minimal Assertional English (MAE) -- unique-parse controlled CFG.
+//
+// ACE-inspired controlled syntax. Ambiguity is removed structurally:
+// - and/or join clauses or predicates, never noun phrases or PPs;
+// - conditionals require "then" and never nest;
+// - relative clauses precede of/with modifiers, so the head noun is fixed;
+// - pronouns and the definite article are rejected before parsing.
+//
+// The parser uses Lark Earley with ambiguity="explicit" and rejects any forest
+// with more than one derivation, so accepted text always has one parse tree.
+
+start: ((sentence | item_statement) PUNCT)+
+
+?sentence: conditional
+         | declarative_coordination
+         | imperative
+
+conditional: IF declarative_coordination THEN declarative_coordination
+
+declarative_coordination: atomic_clause (CONJ atomic_clause)*
+atomic_clause: simple_clause | vp_coordination
+simple_clause: subject predicate
+vp_coordination: subject predicate (CONJ predicate)+
+
+predicate: verb_chain                       -> verb_predicate
+         | MODAL verb_chain                 -> modal_predicate
+         | NOT verb_chain                   -> negated_predicate
+         | MODAL NOT verb_chain             -> negated_modal_predicate
+         | COPULA_IS copula_attribute       -> copula_is_predicate
+         | COPULA_ARE copula_attribute      -> copula_are_predicate
+         | COPULA_IS NOT copula_attribute   -> negated_copula_is_predicate
+         | COPULA_ARE NOT copula_attribute  -> negated_copula_are_predicate
+
+verb_chain: verb adverb? object? complement?
+adverb: ADVERB
+complement: THAT declarative_coordination
+relative_clause: REL_PRONOUN verb_chain | THAT verb_chain
+
+// Imperatives (closed verb lexicon). Optional particle for phrasal verbs.
+imperative: verb particle? object?
+
+// Numbered noun-phrase/prose items: "1 cup of rice and 2 boiled eggs."
+item_statement: item_phrase (AND item_phrase)*
+item_phrase: NUMBER noun_phrase_tail
+
+subject: proper_noun | quantified_noun | noun_phrase
+object: proper_noun | quantified_noun | noun_phrase
+quantified_noun: quantifier noun_phrase_tail
+quantifier: QUANTIFIER
+copula_attribute: quantified_noun | noun_phrase
+
+noun_phrase: NUMBER? noun_phrase_tail
+// Head-final: last bare word is the head; earlier words are modifiers.
+// The relative clause is fixed before of/with, so attachment is unambiguous.
+noun_phrase_tail: word+ relative_clause? of_phrase? with_phrase?
+of_phrase: OF noun_phrase
+with_phrase: WITH (quantified_noun | noun_phrase) (AND (quantified_noun | noun_phrase))*
+
+verb: VERB
+particle: UP
+proper_noun: PROPER_NOUN
+// Verbs may appear as nouns/modifiers in content positions; sentence structure
+// (closed verbs, reserved keywords) keeps this unambiguous.
+word: WORD | VERB
+
+PUNCT: /[.!?]/
+COPULA_IS.3: /is(?![a-z-])/
+COPULA_ARE.3: /are(?![a-z-])/
+QUANTIFIER.3: /(?:[Ee]very|[Aa]n?|[Ss]ome|[Nn]o)(?![a-z-])/
+OF.3: /of(?![a-z-])/
+WITH.3: /with(?![a-z-])/
+AND.3: /and(?![a-z-])/
+CONJ.4: /(?:and|or)(?![a-z-])/
+NOT.3: /not(?![a-z-])/
+IF.3: /[Ii]f(?![a-z-])/
+THEN.3: /then(?![a-z-])/
+THAT.3: /that(?![a-z-])/
+REL_PRONOUN.3: /(?:which|who)(?![a-z-])/
+MODAL.3: /(?:can|must|may|should)(?![a-z-])/
+ADVERB.3: /[a-z]+ly(?![a-z-])/
+UP.3: /up(?![a-z-])/
+// Closed verb lexicon injected by grammar.build_grammar() (case-insensitive).
+VERB.4: /(?:wait|walk|bark|chase|feed|know|like|own|see|sleep)(?![A-Za-z-])/
+PROPER_NOUN.2: /[A-Z][a-zA-Z]+[0-9]*/
+// Exclude reserved keywords from WORD so they cannot be parsed as bare nouns.
+WORD: /(?!is\b|are\b|every\b|an?\b|some\b|no\b|of\b|with\b|and\b|or\b|not\b|if\b|then\b|that\b|which\b|who\b|can\b|must\b|may\b|should\b)[a-z][a-z-]*/
+NUMBER.2: /[0-9]+(?:\.[0-9]+)?/
+
+%import common.WS
+%ignore WS

@@ -1,0 +1,10 @@
+{
+  "name": "cooking",
+  "lexicon": {
+    "broth": {"lemma": "broth", "pos": "noun", "semantic_types": ["food"]},
+    "lentil": {"lemma": "lentil", "pos": "noun", "semantic_types": ["food"]},
+    "rice": {"lemma": "rice", "pos": "noun", "semantic_types": ["food"]},
+    "pot": {"lemma": "pot", "pos": "noun", "semantic_types": ["container"]},
+    "bowl": {"lemma": "bowl", "pos": "noun", "semantic_types": ["container"]}
+  }
+}

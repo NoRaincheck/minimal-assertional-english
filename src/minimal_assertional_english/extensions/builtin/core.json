@@ -1,0 +1,16 @@
+{
+  "name": "core",
+  "units": {
+    "cup": {"dimension": "volume"},
+    "teaspoon": {"dimension": "volume"},
+    "tablespoon": {"dimension": "volume"},
+    "minute": {"dimension": "time"},
+    "hour": {"dimension": "time"},
+    "day": {"dimension": "time"},
+    "meter": {"dimension": "length"},
+    "gram": {"dimension": "mass"},
+    "kilogram": {"dimension": "mass"},
+    "degree": {"dimension": "temperature"}
+  },
+  "lexicon": {}
+}
