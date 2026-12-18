@@ -4,6 +4,24 @@
 
 Version: 1.0
 
+## Implementation status
+
+This document is the language target. The repository currently implements the
+MAE-compatible assertion grammar plus a discourse-preserving literary NCE
+front end. The latter accepts the complete Chapter 1 fixture, retains each
+paragraph as a typed `narrative_sentence`, records recoverable dialogue/source/
+reference metadata, and renders the authored prose losslessly.
+
+The literary front end is intentionally not presented as full semantic
+coverage. It does not yet claim compositional ASTs for every subordinate
+clause, complete pronoun resolution, tense/aspect inference, or dedicated
+speech-act and degree-result nodes. Those are implementation milestones, not
+guarantees that the current runtime silently provides.
+
+The executable status and remaining work are tracked in
+[`docs/nce-implementation.md`](docs/nce-implementation.md). New language
+features must add a public-interface test and update that status table.
+
 ## 1. Objective
 
 Implement a formally defined subset of English called Natural Controlled English (NCE).

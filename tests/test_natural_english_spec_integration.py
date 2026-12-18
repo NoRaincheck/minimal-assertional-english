@@ -79,6 +79,10 @@ def test_natural_english_spec_chapter_nce_representation_parses():
     assert any(sentence.speaker == "Mrs. Bennet" for sentence in dialogue)
     assert any("Mrs. Long" in sentence.sources for sentence in doc.sentences)
     assert any("you" in sentence.references for sentence in doc.sentences)
+    assert any(
+        ("i", "Mrs. Bennet") in sentence.resolved_references
+        for sentence in doc.sentences
+    )
 
     # Serialization preserves the complete discourse document.
     reparsed = ce.parse(ce.render(doc, mode="canonical"))

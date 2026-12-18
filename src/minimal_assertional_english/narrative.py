@@ -18,7 +18,11 @@ def _clean_name(name: str) -> str:
     return re.sub(r"\.$", "", name).strip()
 
 
-def _metadata(surface: str, previous_speaker: str | None) -> ast.NarrativeSentence:
+def _metadata(
+    surface: str,
+    previous_speaker: str | None,
+    previous_addressee: str | None,
+) -> ast.NarrativeSentence:
     quoted = '"' in surface
     question = "?" in surface
     exclamation = "!" in surface
@@ -38,12 +42,23 @@ def _metadata(surface: str, previous_speaker: str | None) -> ast.NarrativeSenten
     elif quoted and previous_speaker:
         speaker = previous_speaker
 
+    addressee = (
+        previous_speaker
+        if speaker and speaker != previous_speaker
+        else previous_addressee
+    )
+
     sources = tuple(
         dict.fromkeys(_clean_name(m.group(0)) for m in _NAMES.finditer(surface))
     )
     references = tuple(
         dict.fromkeys(m.group(0).lower() for m in _PRONOUNS.finditer(surface))
     )
+    resolved_references: list[tuple[str, str]] = []
+    if speaker and "i" in references:
+        resolved_references.append(("i", speaker))
+    if addressee and "you" in references:
+        resolved_references.append(("you", addressee))
     features: list[str] = []
     lowered = surface.lower()
     for marker, feature in (
@@ -65,8 +80,10 @@ def _metadata(surface: str, previous_speaker: str | None) -> ast.NarrativeSenten
         surface=surface,
         kind=kind,
         speaker=speaker,
+        addressee=addressee,
         sources=sources,
         references=references,
+        resolved_references=tuple(resolved_references),
         features=tuple(features),
     )
 
@@ -79,8 +96,11 @@ def parse_narrative(text: str) -> ast.Document:
     ]
     sentences: list[ast.NarrativeSentence] = []
     speaker: str | None = None
+    addressee: str | None = None
     for paragraph in paragraphs:
-        item = _metadata(paragraph, speaker)
+        item = _metadata(paragraph, speaker, addressee)
+        if item.speaker and item.speaker != speaker:
+            addressee = speaker
         if item.speaker:
             speaker = item.speaker
         sentences.append(item)

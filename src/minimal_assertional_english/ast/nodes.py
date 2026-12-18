@@ -307,6 +307,7 @@ class NarrativeSentence:
     addressee: str | None = None
     sources: tuple[str, ...] = ()
     references: tuple[str, ...] = ()
+    resolved_references: tuple[tuple[str, str], ...] = ()
     features: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
@@ -318,6 +319,7 @@ class NarrativeSentence:
             "addressee": self.addressee,
             "sources": list(self.sources),
             "references": list(self.references),
+            "resolved_references": [list(item) for item in self.resolved_references],
             "features": list(self.features),
         }
 

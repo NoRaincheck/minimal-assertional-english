@@ -69,6 +69,8 @@ Plural nouns and `are` are accepted without number checks. Proper nouns are exem
 ## Documentation
 
 - [docs/spec.md](docs/spec.md) — normative MAE language/parser specification.
+- [docs/nce-implementation.md](docs/nce-implementation.md) — NCE runtime status and implementation roadmap.
+- [NATURAL_ENGLISH_SPEC.md](NATURAL_ENGLISH_SPEC.md) — NCE language target.
 
 ## Verification
 
