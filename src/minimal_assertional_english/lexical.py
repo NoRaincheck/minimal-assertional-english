@@ -116,27 +116,34 @@ def validate_adverbs(adverbs: tuple[str, ...]) -> None:
             raise InvalidWordError(msg)
 
 
-def validate_lexicon(text: str) -> None:
+def validate_lexicon(
+    text: str,
+    *,
+    allow_pronouns: bool = False,
+    allow_definite_article: bool = False,
+    allow_variables: bool = False,
+) -> None:
     """Reject pronouns and variable-like identifiers before parsing."""
-    variable = _VARIABLE.search(text)
-    if variable:
-        name = variable.group()
-        msg = (
-            f"MAE Variable Violation: '{name}' is a variable. "
-            "Variables are not allowed; use a Proper Noun like Fido."
-        )
-        raise VariableError(msg)
+    if not allow_variables:
+        variable = _VARIABLE.search(text)
+        if variable:
+            name = variable.group()
+            msg = (
+                f"MAE Variable Violation: '{name}' is a variable. "
+                "Variables are not allowed; use a Proper Noun like Fido."
+            )
+            raise VariableError(msg)
 
     for match in _WORD.finditer(text):
         word = match.group()
         low = word.lower()
 
-        if low == "the":
+        if not allow_definite_article and low == "the":
             raise MAESyntaxError(
                 "MAE syntax violation: the definite article 'the' is not allowed. "
                 "Use a Proper Noun like Fido for a later reference."
             )
 
-        if low in PRONOUNS:
+        if not allow_pronouns and low in PRONOUNS:
             msg = f"MAE Stateless Violation: '{word}' is a pronoun. Use a Proper Noun like Fido."
             raise AnaphoraError(msg)

@@ -77,13 +77,20 @@ def _base_grammar() -> str:
     return Path(__file__).with_name("mae.lark").read_text(encoding="utf-8")
 
 
-@lru_cache(maxsize=32)
-def build_grammar(extra_verbs: tuple[str, ...] = ()) -> str:
+@lru_cache(maxsize=64)
+def build_grammar(
+    extra_verbs: tuple[str, ...] = (), *, allow_open_verbs: bool = False
+) -> str:
     """Return a Lark grammar accepting base verbs plus extra_verbs."""
     base = _base_grammar()
     verbs = sorted({*DEFAULT_VERBS, *extra_verbs})
+    verb_term = (
+        r"VERB.4: /(?!is\b|are\b|can\b|must\b|may\b|should\b)[A-Za-z][A-Za-z-]*(?![A-Za-z-])/"
+        if allow_open_verbs
+        else f"VERB.4: /{verb_pattern(verbs)}/"
+    )
     replacements = (
-        (_VERB_LINE, f"VERB.4: /{verb_pattern(verbs)}/"),
+        (_VERB_LINE, verb_term),
         (_ADVERB_LINE, f"ADVERB.3: /{adverb_pattern(DEFAULT_ADVERBS)}/"),
         (_WORD_LINE, f"WORD: /{word_pattern(DEFAULT_ADVERBS)}/"),
     )

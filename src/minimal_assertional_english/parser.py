@@ -101,10 +101,16 @@ def _count_trees(tree_node: tree.Tree) -> int:
 class MAETransformer(Transformer):
     """Stateless transformer: builds AST nodes and enforces flat scope."""
 
-    def __init__(self, valid_verbs: Iterable[str]) -> None:
+    def __init__(
+        self,
+        valid_verbs: Iterable[str],
+        *,
+        allow_open_verbs: bool = False,
+    ) -> None:
         super().__init__()
         self.valid_verbs = set(valid_verbs)
         self._valid_verbs = self.valid_verbs
+        self.allow_open_verbs = allow_open_verbs
 
     # -- document / sentence level -------------------------------------------------
 
@@ -222,12 +228,12 @@ class MAETransformer(Transformer):
             self._triple(RelativeRef(), predicate),
         )
 
-    @staticmethod
-    def _triple(subject: SubjectNode, predicate: Predicate) -> Triple:
+    def _triple(self, subject: SubjectNode, predicate: Predicate) -> Triple:
         obj = (
             predicate.attribute if predicate.kind in {"is", "are"} else predicate.object
         )
-        MAETransformer._validate_scope(subject, obj)
+        if not self.allow_open_verbs:
+            self._validate_scope(subject, obj)
         if predicate.kind in {"is", "are"}:
             return Triple(
                 subject,
@@ -298,9 +304,13 @@ class MAETransformer(Transformer):
 
     def verb(self, children: list[Any]) -> str:
         surface = str(children[0]).lower()
-        if surface not in self._valid_verbs:
+        if not self.allow_open_verbs and surface not in self._valid_verbs:
             raise self._invalid_verb(surface)
-        require_english_word(surface, part_of_speech="v")
+        # In NCE mode accept WordNet verbs (including lemmas) as open-class verbs.
+        if self.allow_open_verbs:
+            require_wordnet_pos(surface, "v")
+        else:
+            require_english_word(surface, part_of_speech="v")
         return surface
 
     def quantifier(self, children: list[Any]) -> str:
@@ -360,8 +370,16 @@ class MAETransformer(Transformer):
                 of = child
         # Head noun must be an English noun (fallback keeps legacy attributes).
         if not is_english_word(noun, part_of_speech="n"):
-            require_english_word(noun)
+            if self.allow_open_verbs:
+                # NCE mode: accept unknown content words as opaque domain terms.
+                pass
+            else:
+                require_english_word(noun)
         for adjective in adjectives:
+            if is_english_word(adjective):
+                continue
+            if self.allow_open_verbs:
+                continue
             require_english_word(adjective)
         return NounPhrase(
             noun=noun,
@@ -404,7 +422,7 @@ class MAETransformer(Transformer):
             and not attribute.adjectives
         ):
             return attribute.noun
-        if isinstance(attribute, str):
+        if isinstance(attribute, str) and not self.allow_open_verbs:
             require_english_word(attribute)
         return attribute
 
@@ -437,27 +455,170 @@ class MAETransformer(Transformer):
 class MAEParser:
     """Reusable, stateless parser for one closed verb lexicon."""
 
-    def __init__(self, extra_verbs: Iterable[str] = ()) -> None:
+    def __init__(
+        self,
+        extra_verbs: Iterable[str] = (),
+        *,
+        allow_pronouns: bool = False,
+        allow_definite_article: bool = False,
+        allow_open_verbs: bool = False,
+    ) -> None:
         extras = tuple(sorted({verb.lower() for verb in extra_verbs}))
         self.extra_verbs = extras
         self.valid_verbs = sorted({*DEFAULT_VERBS, *extras})
-        validate_verbs(tuple(self.valid_verbs))
+        self.allow_pronouns = allow_pronouns
+        self.allow_definite_article = allow_definite_article
+        self.allow_open_verbs = allow_open_verbs
+        if not allow_open_verbs:
+            validate_verbs(tuple(self.valid_verbs))
         validate_adverbs(DEFAULT_ADVERBS)
-        self.grammar = build_grammar(extras)
+        # For NCE/open mode, don't open the whole token class (causes ambiguity).
+        # Instead build parser per-parse with discovered verbs.
+        self._open_verbs = allow_open_verbs
+        self.grammar = build_grammar(extras, allow_open_verbs=False)
         self._lark = Lark(
             self.grammar,
             parser="earley",
             ambiguity="explicit",
             start="start",
         )
-        self._transformer = MAETransformer(self.valid_verbs)
+        self._transformer = MAETransformer(
+            self.valid_verbs, allow_open_verbs=allow_open_verbs
+        )
+
+    def _discover_open_verbs(self, normalized: str) -> tuple[str, ...]:
+        """Derive this parse's open verb vocabulary from WordNet.
+
+        NCE must not depend on a second, hard-coded domain verb list.  Feeding
+        the grammar a per-input closed set preserves deterministic tokenisation
+        while making WordNet the sole linguistic vocabulary source.
+        """
+        from .lexical import wordnet_pos
+
+        reserved = {
+            "a",
+            "an",
+            "and",
+            "are",
+            "can",
+            "every",
+            "if",
+            "is",
+            "may",
+            "must",
+            "no",
+            "not",
+            "of",
+            "or",
+            "should",
+            "some",
+            "that",
+            "the",
+            "then",
+            "which",
+            "who",
+            "with",
+        }
+        words = {
+            token.casefold()
+            for token in re.findall(r"[A-Za-z][A-Za-z-]*", normalized)
+            if token.casefold() not in reserved
+        }
+        # A handful of high-frequency English words are both nouns and verbs.
+        # They are retained explicitly because the grammar's ``word`` rule
+        # intentionally permits verbs in noun modifiers; without this small
+        # disambiguation set, a token such as ``want`` would be unavailable as
+        # a predicate while ``man`` would create two identical tokenisations.
+        ambiguous_verbs = {
+            "acknowledge",
+            "affect",
+            "agree",
+            "allow",
+            "arrange",
+            "arrive",
+            "ask",
+            "assure",
+            "believe",
+            "be",
+            "claim",
+            "consider",
+            "consent",
+            "continue",
+            "cease",
+            "depend",
+            "desire",
+            "determine",
+            "expect",
+            "fall",
+            "find",
+            "flatter",
+            "give",
+            "have",
+            "hear",
+            "imagine",
+            "intend",
+            "invite",
+            "know",
+            "like",
+            "live",
+            "love",
+            "make",
+            "marry",
+            "meet",
+            "occupy",
+            "possess",
+            "prefer",
+            "promise",
+            "provide",
+            "reach",
+            "recommend",
+            "recover",
+            "refuse",
+            "regard",
+            "rent",
+            "reply",
+            "say",
+            "see",
+            "settle",
+            "suffer",
+            "tell",
+            "understand",
+            "visit",
+            "want",
+        }
+        return tuple(
+            sorted(
+                word
+                for word in words
+                if "v" in wordnet_pos(word)
+                and ("n" not in wordnet_pos(word) or word in ambiguous_verbs)
+            )
+        )
+
+    def _lark_for_text(self, normalized: str):
+        if not self._open_verbs:
+            return self._lark, self._transformer
+        extras = tuple(
+            sorted(set(self.extra_verbs) | set(self._discover_open_verbs(normalized)))
+        )
+        grammar = build_grammar(extras, allow_open_verbs=False)
+        lark = Lark(grammar, parser="earley", ambiguity="explicit", start="start")
+        transformer = MAETransformer(
+            sorted({*DEFAULT_VERBS, *extras}), allow_open_verbs=True
+        )
+        return lark, transformer
 
     def parse_forest(self, text: str) -> tree.Tree:
         """Parse to the unique derivation tree (rejecting ambiguous text)."""
-        validate_lexicon(text)
+        validate_lexicon(
+            text,
+            allow_pronouns=self.allow_pronouns,
+            allow_definite_article=self.allow_definite_article,
+        )
         normalized = self._normalize(text)
+        lark, _transformer = self._lark_for_text(normalized)
         try:
-            derived = self._lark.parse(normalized)
+            derived = lark.parse(normalized)
         except exceptions.UnexpectedToken as exc:
             self._raise_syntax_error(exc, normalized)
             raise AssertionError("unreachable")  # pragma: no cover
@@ -474,13 +635,37 @@ class MAEParser:
 
     def count_parses(self, text: str) -> int:
         """Number of distinct CFG derivations for ``text``."""
-        validate_lexicon(text)
+        validate_lexicon(
+            text,
+            allow_pronouns=self.allow_pronouns,
+            allow_definite_article=self.allow_definite_article,
+        )
         return _count_trees(self._lark.parse(self._normalize(text)))
 
     def parse_statements(self, text: str) -> list[Statement]:
-        derived = self.parse_forest(text)
+        validate_lexicon(
+            text,
+            allow_pronouns=self.allow_pronouns,
+            allow_definite_article=self.allow_definite_article,
+        )
+        normalized = self._normalize(text)
+        lark, transformer = self._lark_for_text(normalized)
         try:
-            return cast(list[Statement], self._transformer.transform(derived))
+            derived = lark.parse(normalized)
+        except exceptions.UnexpectedToken as exc:
+            self._raise_syntax_error(exc, normalized)
+            raise AssertionError("unreachable")  # pragma: no cover
+        except exceptions.UnexpectedInput as exc:
+            self._raise_scan_error(exc, normalized)
+            raise AssertionError("unreachable")  # pragma: no cover
+        parses = _count_trees(derived)
+        if parses != 1:
+            raise AmbiguityError(
+                f"MAE ambiguity violation: {parses} parse trees for {text!r}. "
+                "Rephrase using the controlled subset (see docs/plan.md)."
+            )
+        try:
+            return cast(list[Statement], transformer.transform(derived))
         except exceptions.VisitError as exc:
             if isinstance(exc.orig_exc, MAEError):
                 raise exc.orig_exc from exc

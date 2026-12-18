@@ -21,6 +21,7 @@ EXAMPLES = [
     ("culinary", "culinary.mae", DOMAIN_VERBS["culinary"]),
     ("dnd", "dnd.mae", DOMAIN_VERBS["dnd"]),
     ("guardrails", "guardrails.mae", DOMAIN_VERBS["guardrails"]),
+    ("pride-and-prejudice", "pride-and-prejudice.mae", ()),
 ]
 
 

@@ -297,6 +297,32 @@ class Sentence:
 
 
 @dataclass(frozen=True, slots=True)
+class NarrativeSentence:
+    """A discourse-preserving NCE sentence."""
+
+    type: Literal["narrative_sentence"] = "narrative_sentence"
+    surface: str = ""
+    kind: str = "narration"
+    speaker: str | None = None
+    addressee: str | None = None
+    sources: tuple[str, ...] = ()
+    references: tuple[str, ...] = ()
+    features: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "type": self.type,
+            "surface": self.surface,
+            "kind": self.kind,
+            "speaker": self.speaker,
+            "addressee": self.addressee,
+            "sources": list(self.sources),
+            "references": list(self.references),
+            "features": list(self.features),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class Document:
     type: Literal["document"] = "document"
     sentences: tuple[SemanticNode, ...] = ()

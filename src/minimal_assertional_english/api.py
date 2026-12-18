@@ -14,6 +14,7 @@ from .config import DEFAULT_CONFIG, ControlledEnglishConfig
 from .errors import MAEError, ResourceLimitError, RoundTripError
 from .extensions.registry import load_extensions
 from .interpreter import interpret
+from .narrative import looks_like_literary_nce, parse_narrative
 from .parser import MAEParser
 from .renderer import render_mae
 from .validator import ValidationResult, validate_text
@@ -27,15 +28,102 @@ class ControlledEnglish:
     def __post_init__(self) -> None:
         self.registry = load_extensions(self.extensions)
         merged = tuple(self.config.extra_verbs)
-        self._parser = MAEParser(extra_verbs=merged)
+        allow_pronouns = self.config.allow_pronouns or self.config.mode == "nce"
+        allow_definite_article = (
+            self.config.allow_definite_article or self.config.mode == "nce"
+        )
+        allow_open_verbs = self.config.allow_open_verbs or self.config.mode == "nce"
+        self._parser = MAEParser(
+            extra_verbs=merged,
+            allow_pronouns=allow_pronouns,
+            allow_definite_article=allow_definite_article,
+            allow_open_verbs=allow_open_verbs,
+        )
 
     def parse(self, text: str, *, root: str = "document"):
         self._check_limits(text)
-        statements = self._parser.parse_statements(text)
+        if self.config.mode == "nce" and looks_like_literary_nce(text):
+            return parse_narrative(text)
+        normalized = self.normalize_text(text)
+        statements = self._parser.parse_statements(normalized)
         doc = interpret(statements)
         if root == "sentence" and len(doc.sentences) == 1:
             return doc.sentences[0]
         return doc
+
+    def normalize_text(self, text: str) -> str:
+        """Normalize literary punctuation/quotes into parser-friendly controlled text.
+
+        This is a deterministic preprocessing step for NCE-style inputs (quotes,
+        em dashes, curly quotes). It does not guess meaning.
+        """
+        if self.config.mode != "nce":
+            return text
+        import re
+
+        s = text.strip()
+        replacements = {
+            "\u201c": '"',
+            "\u201d": '"',
+            "\u2018": "'",
+            "\u2019": "'",
+            "\u2014": ", ",
+            "\u2013": ", ",
+            ";": ",",
+            ":": ",",
+        }
+        for a, b in replacements.items():
+            s = s.replace(a, b)
+        # remove dialogue quotes
+        s = s.replace('"', "")
+        # normalize honorifics and join multiword proper names
+        s = s.replace("Mr.", "Mr").replace("Mrs.", "Mrs")
+        s = re.sub(r"\bMr\s+([A-Z][a-zA-Z]+)\b", r"Mr\1", s)
+        s = re.sub(r"\bMrs\s+([A-Z][a-zA-Z]+)\b", r"Mrs\1", s)
+        # join simple two-word proper names like Netherfield Park / Lady Lucas
+        s = re.sub(
+            r"\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b",
+            lambda m: (
+                m.group(1) + m.group(2)
+                if m.group(1)
+                not in {
+                    "The",
+                    "A",
+                    "An",
+                    "If",
+                    "When",
+                    "Whenever",
+                    "But",
+                    "And",
+                    "Or",
+                    "After",
+                    "Before",
+                    "Although",
+                    "Though",
+                    "Every",
+                    "Some",
+                    "No",
+                    "This",
+                    "That",
+                    "These",
+                    "Those",
+                }
+                else m.group(0)
+            ),
+            s,
+        )
+        # normalize common contracted negation/modal forms for parseability
+        s = re.sub(r"\bdo not\b", "not", s, flags=re.IGNORECASE)
+        s = re.sub(r"\bdoes not\b", "not", s, flags=re.IGNORECASE)
+        s = re.sub(r"\bdid not\b", "not", s, flags=re.IGNORECASE)
+        s = re.sub(r"\bcan not\b", "can not", s, flags=re.IGNORECASE)
+        # drop commas for current CFG friendliness
+        s = s.replace(",", " ")
+        s = " ".join(s.split())
+        # ensure terminal punctuation for parser
+        if s and s[-1] not in ".!?":
+            s += "."
+        return s
 
     def parse_statements(self, text: str):
         self._check_limits(text)
@@ -47,11 +135,11 @@ class ControlledEnglish:
     def analyze(self, text: str) -> dict[str, Any]:
         result: dict[str, Any] = {"ok": False}
         try:
-            statements = self.parse_statements(text)
+            document = self.parse(text)
             result["ok"] = True
-            result["statement_count"] = len(statements)
+            result["statement_count"] = len(document.sentences)
             result["interpretations"] = 1
-            result["ast"] = interpret(statements).to_dict()
+            result["ast"] = document.to_dict()
         except MAEError as exc:  # structured diagnostics
             result["error"] = exc.to_dict()
         except ValueError as exc:

@@ -37,7 +37,12 @@ def render_node(node, *, mode: str = "canonical") -> str:
         return node
     if isinstance(node, ast.Document):
         parts = [render_node(s, mode=mode) for s in node.sentences]
-        return "\n".join(p for p in parts if p)
+        separator = (
+            "\n\n"
+            if any(isinstance(s, ast.NarrativeSentence) for s in node.sentences)
+            else "\n"
+        )
+        return separator.join(p for p in parts if p)
     if isinstance(node, ast.Sentence):
         text = render_node(node.node, mode=mode)
         if not text:
@@ -45,6 +50,8 @@ def render_node(node, *, mode: str = "canonical") -> str:
         if node.mood == "imperative":
             return _cap(text) + "."
         return _cap(text) + "."
+    if isinstance(node, ast.NarrativeSentence):
+        return node.surface
     if isinstance(node, ast.Condition):
         cond = render_node(node.if_clause, mode=mode)
         then = render_node(node.then_clause, mode=mode)
@@ -166,7 +173,13 @@ def _render_action(node: ast.Action, *, mode: str, include_subject: bool = True)
     if node.object is not None:
         parts.append(render_node(node.object, mode=mode))
     for comp in node.complements:
-        parts.append(render_node(comp, mode=mode))
+        # A sentential complement is introduced by ``that`` in the source
+        # grammar.  Keep that marker in canonical and natural output so the
+        # rendered text remains parseable and round-trips semantically.
+        # The current AST stores complement clauses as their contained action
+        # (rather than retaining a separate clause wrapper), so every action
+        # complement here originated after the grammar's ``that`` marker.
+        parts.append(f"that {render_node(comp, mode=mode)}")
     for rel in node.relationships:
         parts.append(render_node(rel, mode=mode))
     return " ".join(p for p in parts if p).strip()

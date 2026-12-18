@@ -23,6 +23,7 @@ _REGISTRY = {
     "sequence": n.Sequence,
     "constraint": n.Constraint,
     "sentence": n.Sentence,
+    "narrative_sentence": n.NarrativeSentence,
     "document": n.Document,
 }
 
