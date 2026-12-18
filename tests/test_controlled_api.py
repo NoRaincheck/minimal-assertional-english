@@ -1,4 +1,5 @@
 from natural_controlled_english import ControlledEnglish
+from natural_controlled_english.config import ControlledEnglishConfig
 
 
 def test_controlled_english_parse_and_render_round_trip():
@@ -21,3 +22,23 @@ def test_controlled_english_analyze_invalid():
     report = ce.analyze("John see a glorb.")
     assert report["ok"] is False
     assert report["error"]["error"] in {"InvalidWordError", "UnknownWordError"}
+
+
+def test_controlled_english_loads_extensions_from_config():
+    ce = ControlledEnglish(
+        config=ControlledEnglishConfig(extensions=("cooking", "cooking"))
+    )
+
+    assert ce.extensions == ("cooking",)
+    assert ce.registry.loaded == ["cooking"]
+    assert ce.registry.lexicon["broth"]["semantic_types"] == ["food"]
+
+
+def test_controlled_english_merges_legacy_and_config_extensions():
+    ce = ControlledEnglish(
+        extensions=("fantasy",),
+        config=ControlledEnglishConfig(extensions=("cooking",)),
+    )
+
+    assert ce.extensions == ("cooking", "fantasy")
+    assert ce.registry.loaded == ["cooking", "fantasy"]

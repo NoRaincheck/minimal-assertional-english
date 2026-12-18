@@ -26,7 +26,16 @@ class ControlledEnglish:
     config: ControlledEnglishConfig = DEFAULT_CONFIG
 
     def __post_init__(self) -> None:
-        self.registry = load_extensions(self.extensions)
+        # Keep the legacy top-level argument and the config seam equivalent.
+        # Config objects are commonly built once and passed through several
+        # layers, so ignoring ``config.extensions`` would silently discard
+        # part of the caller's configuration.  Preserve declaration order
+        # while making repeated names idempotent.
+        extension_names = tuple(
+            dict.fromkeys((*self.config.extensions, *self.extensions))
+        )
+        self.extensions = extension_names
+        self.registry = load_extensions(extension_names)
         merged = tuple(self.config.extra_verbs)
         allow_pronouns = self.config.allow_pronouns or self.config.mode == "literary"
         allow_definite_article = (
