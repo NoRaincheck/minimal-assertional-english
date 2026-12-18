@@ -187,6 +187,7 @@ dev = [
     { name = "mdformat-gfm" },
     { name = "prek" },
     { name = "pytest" },
+    { name = "pytest-codeblock" },
     { name = "ruff" },
     { name = "ty" },
 ]
@@ -204,6 +205,7 @@ dev = [
     { name = "mdformat-gfm", specifier = ">=1.0.0" },
     { name = "prek", specifier = ">=0.6.1" },
     { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pytest-codeblock", specifier = ">=0.5.11" },
     { name = "ruff", specifier = ">=0.17.7" },
     { name = "ty", specifier = ">=1.4.0" },
 ]
@@ -267,6 +269,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/79/42/bb4641652e58dedeac2ec51abc1f8cae4fee4ec63899a0999016229a0f2a/pytest-9.2.0.tar.gz", hash = "sha256:97c4f3b1f3c7414aa36465e09b8220f1d03627993bd51b1282e193753c80557b", size = 1797555, upload-time = "2026-10-27T21:30:20.728Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/51/39/1f5d8c8877a0fa327db959c19341d4be61660de1ab6b7391f9eb805bcd67/pytest-9.2.0-py3-none-any.whl", hash = "sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588", size = 411776, upload-time = "2026-10-27T21:30:19.131Z" },
+]
+
+[[package]]
+name = "pytest-codeblock"
+version = "0.5.11"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pytest" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6a/c9/e6fcb7ef50518bacab6969030cba977199dc5d458edce1d40b4a3950a8a9/pytest_codeblock-0.5.11.tar.gz", hash = "sha256:0308dade281e4c344d7094999e6fd5242c3c155a5a0fa358f409e0618acdadd8", size = 34761, upload-time = "2026-10-30T01:42:13.41Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c2/8e/458c4ef39a333504938813a0ab5f4b43dd7350310d0a7a9b0cba8367f3e1/pytest_codeblock-0.5.11-py3-none-any.whl", hash = "sha256:e51636de479fd7b7daef9fd49917c448e2d04d73a050e8abc27437bf955fdd87", size = 37319, upload-time = "2026-10-30T01:42:12.212Z" },
 ]
 
 [[package]]

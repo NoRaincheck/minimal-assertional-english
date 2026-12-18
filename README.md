@@ -26,7 +26,7 @@ John see Fido. Fido is a dog. Fido is happy.
 uv sync
 uv run python -m wn download oewn:2025+
 echo 'John see a dog. Every man walk.' | uv run minimal-assertional-english --domain default
-uv run python examples/demo.py
+uv run python tests/integration/literary/demo.py
 uv run pytest -q
 ```
 
@@ -77,10 +77,10 @@ Plural nouns and `are` are accepted without number checks. Proper nouns are exem
 ```sh
 uv run python -m wn download oewn:2025+
 uv run pytest -q
-uv run ruff format --check src tests examples
-uv run ruff check src tests examples
+uv run ruff format --check src tests
+uv run ruff check src tests
 uv run ty check
-uv run python examples/demo.py
+uv run python tests/integration/literary/demo.py
 ```
 
 The test suite covers spec examples, rejections, domains, emitters, inference, agent retries, and parser thread-safety.

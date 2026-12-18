@@ -7,11 +7,17 @@ from natural_controlled_english.config import ControlledEnglishConfig
 
 CHAPTER_NCE = (
     Path(__file__).resolve().parents[1]
-    / "examples"
+    / "tests"
+    / "integration"
+    / "literary"
     / "pride-and-prejudice-chapter1.nce"
 )
 FULL_EXAMPLE = (
-    Path(__file__).resolve().parents[1] / "examples" / "pride-and-prejudice.md"
+    Path(__file__).resolve().parents[1]
+    / "tests"
+    / "integration"
+    / "literary"
+    / "pride-and-prejudice.md"
 )
 
 

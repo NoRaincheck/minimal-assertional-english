@@ -21,6 +21,12 @@ dev = [
   "mdformat-gfm>=1.0.0",
   "prek>=0.6.1",
   "pytest>=9.2.0",
+  "pytest-codeblock>=0.5.11",
   "ruff>=0.17.7",
   "ty>=1.4.0",
 ]
+
+[tool.pytest.ini_options]
+addopts = "-m 'not integration'"
+markers = ["integration: executable documentation stories that are opt-in"]
+testpaths = ["tests"]

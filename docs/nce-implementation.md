@@ -35,17 +35,17 @@ interpretation.
 
 ## Current guarantees
 
-| Capability              | Current behavior                                                                             | Evidence                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Basic assertions        | Parsed into `Action`, `Entity`, `Condition`, and related nodes                               | Existing parser/API tests                          |
-| Unique NCE parse        | Existing ambiguity and lexical guardrails remain active                                      | `tests/test_unique_parse_ace.py`                   |
-| Literary chapter input  | Complete proposed Chapter 1 is accepted as 36 discourse paragraphs                           | `examples/pride-and-prejudice-chapter1.nce`        |
-| Surface preservation    | Natural rendering reproduces the chapter fixture exactly                                     | `tests/test_natural_english_spec_integration.py`   |
-| Dialogue classification | Dialogue, questions, and exclamations are retained as discourse kinds                        | `NarrativeSentence.kind`                           |
-| Recoverable sources     | Named speakers and sources such as Mrs. Long are recorded                                    | `NarrativeSentence.speaker/sources`                |
-| Reference mentions      | Pronouns and deictic words are retained; uniquely grounded `I`/`you` references are resolved | `NarrativeSentence.references/resolved_references` |
-| Feature inventory       | Attribution, purpose, temporal, modal, causal, degree, and related markers are recorded      | `NarrativeSentence.features`                       |
-| Diagnostics             | `analyze()` returns a structured AST or error report                                         | `ControlledEnglish.analyze()`                      |
+| Capability              | Current behavior                                                                             | Evidence                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Basic assertions        | Parsed into `Action`, `Entity`, `Condition`, and related nodes                               | Existing parser/API tests                                     |
+| Unique NCE parse        | Existing ambiguity and lexical guardrails remain active                                      | `tests/test_unique_parse_ace.py`                              |
+| Literary chapter input  | Complete proposed Chapter 1 is accepted as 36 discourse paragraphs                           | `tests/integration/literary/pride-and-prejudice-chapter1.nce` |
+| Surface preservation    | Natural rendering reproduces the chapter fixture exactly                                     | `tests/test_natural_english_spec_integration.py`              |
+| Dialogue classification | Dialogue, questions, and exclamations are retained as discourse kinds                        | `NarrativeSentence.kind`                                      |
+| Recoverable sources     | Named speakers and sources such as Mrs. Long are recorded                                    | `NarrativeSentence.speaker/sources`                           |
+| Reference mentions      | Pronouns and deictic words are retained; uniquely grounded `I`/`you` references are resolved | `NarrativeSentence.references/resolved_references`            |
+| Feature inventory       | Attribution, purpose, temporal, modal, causal, degree, and related markers are recorded      | `NarrativeSentence.features`                                  |
+| Diagnostics             | `analyze()` returns a structured AST or error report                                         | `ControlledEnglish.analyze()`                                 |
 
 The literary path is lossless at the surface level. It is not permission to
 silently treat every arbitrary paragraph as a fully resolved proposition.

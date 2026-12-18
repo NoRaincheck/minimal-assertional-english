@@ -435,10 +435,10 @@ Project verification commands:
 
 ```sh
 uv run pytest -q
-uv run ruff format --check src tests examples
-uv run ruff check src tests examples
+uv run ruff format --check src tests
+uv run ruff check src tests
 uv run ty check
-uv run python examples/demo.py
+uv run python tests/integration/literary/demo.py
 ```
 
 ## 11. Relationship to the natural-English target
