@@ -7,7 +7,7 @@ Version: 1.0
 ## Implementation status
 
 This document is the language target. The repository currently implements the
-MAE-compatible assertion grammar plus a discourse-preserving literary NCE
+NCE-compatible assertion grammar plus a discourse-preserving literary NCE
 front end. The latter accepts the complete Chapter 1 fixture, retains each
 paragraph as a typed `narrative_sentence`, records recoverable dialogue/source/
 reference metadata, and renders the authored prose losslessly.

@@ -10,17 +10,17 @@ from .errors import (
     AnaphoraError,
     InvalidVerbError,
     InvalidWordError,
-    MAEError,
+    NCEError,
     ScopeAmbiguityError,
     VariableError,
 )
 from .lexicon import SYSTEM_PROMPT
 from .nodes import Triple
-from .parser import parse_mae
+from .parser import parse_nce
 
 LLM = Callable[[str], str]
 
-# Words that never occur in MAE; used to tell prose from a rejected assertion.
+# Words that never occur in NCE; used to tell prose from a rejected assertion.
 _PROSE_MARKERS = frozenset(
     {
         "the",
@@ -57,13 +57,13 @@ _FEEDBACK_ERRORS = (
 @dataclass(frozen=True, slots=True)
 class AgentResult:
     triples: tuple[Triple, ...]
-    mae: str
+    nce: str
     attempts: int
     errors: tuple[str, ...] = field(default_factory=tuple)
 
 
-def extract_mae(raw: str, *, extra_verbs: Iterable[str] = ()) -> str:
-    """Keep MAE sentences from an LLM reply, stripping prose and fences.
+def extract_nce(raw: str, *, extra_verbs: Iterable[str] = ()) -> str:
+    """Keep NCE sentences from an LLM reply, stripping prose and fences.
 
     A sentence is kept when it parses, or when it hits a semantic failure that
     the LLM can fix (verbs, variables, anaphora, scope). Pure prose is dropped.
@@ -78,10 +78,10 @@ def extract_mae(raw: str, *, extra_verbs: Iterable[str] = ()) -> str:
         if _PROSE_MARKERS.intersection(re.findall(r"[a-z]+", stripped.lower())):
             continue
         try:
-            parse_mae(stripped, extra_verbs=extra_verbs)
+            parse_nce(stripped, extra_verbs=extra_verbs)
         except _FEEDBACK_ERRORS:
             kept.append(stripped)
-        except MAEError:
+        except NCEError:
             continue
         else:
             kept.append(stripped)
@@ -102,8 +102,8 @@ def build_prompt(
         prompt += "\nThe previous output was rejected:\n" + "\n".join(
             f"- {error}" for error in errors
         )
-        prompt += "\nReturn corrected MAE only."
-    return f"{prompt}\n\nUSER INPUT:\n{user_input}\n\nMAE OUTPUT:"
+        prompt += "\nReturn corrected NCE only."
+    return f"{prompt}\n\nUSER INPUT:\n{user_input}\n\nNCE OUTPUT:"
 
 
 def run_agentic_extraction(
@@ -113,7 +113,7 @@ def run_agentic_extraction(
     extra_verbs: Iterable[str] = (),
     max_attempts: int = 3,
 ) -> AgentResult:
-    """Call llm(prompt), parse its MAE, and feed failures back for a retry.
+    """Call llm(prompt), parse its NCE, and feed failures back for a retry.
 
     The LLM is injected, so the retry logic itself is fully deterministic and
     unit-testable without network access.
@@ -123,17 +123,17 @@ def run_agentic_extraction(
         raise ValueError(msg)
     verbs = tuple(extra_verbs)
     errors: list[str] = []
-    last_mae = ""
+    last_nce = ""
     for attempt in range(1, max_attempts + 1):
-        last_mae = extract_mae(
+        last_nce = extract_nce(
             llm(build_prompt(user_input, tuple(errors), extra_verbs=verbs)),
             extra_verbs=verbs,
         )
         try:
-            triples = parse_mae(last_mae, extra_verbs=verbs)
-        except MAEError as exc:
+            triples = parse_nce(last_nce, extra_verbs=verbs)
+        except NCEError as exc:
             errors.append(str(exc))
             continue
-        return AgentResult(tuple(triples), last_mae, attempt, tuple(errors))
-    msg = f"LLM failed to produce valid MAE after {max_attempts} attempts: {errors[-1]}"
-    raise MAEError(msg)
+        return AgentResult(tuple(triples), last_nce, attempt, tuple(errors))
+    msg = f"LLM failed to produce valid NCE after {max_attempts} attempts: {errors[-1]}"
+    raise NCEError(msg)

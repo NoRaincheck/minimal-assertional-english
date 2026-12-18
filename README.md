@@ -1,6 +1,6 @@
-# Minimal Assertional English (MAE)
+# Natural Controlled English (NCE)
 
-A deterministic, stateless parser for a small, atomic subset of English. It turns MAE into subject–predicate–object triples and can emit graph records, Datalog facts, canonical MAE, or sound inferences.
+A deterministic, stateless parser for a small, atomic subset of English. It turns NCE into subject–predicate–object triples and can emit graph records, Datalog facts, canonical NCE, or sound inferences.
 
 ## Language rules
 
@@ -30,20 +30,20 @@ uv run python examples/demo.py
 uv run pytest -q
 ```
 
-CLI options: `--domain {default,culinary,dnd,guardrails,all}`, `--json` (default), `--datalog`, `--mae`, `--infer`.
+CLI options: `--domain {default,culinary,dnd,guardrails,all}`, `--json` (default), `--datalog`, `--nce`, `--infer`.
 
 ## Library API
 
 ```python
-from minimal_assertional_english import (
+from natural_controlled_english import (
     DOMAIN_VERBS,
     KnowledgeBase,
     emitter,
-    parse_mae,
+    parse_nce,
     run_agentic_extraction,
 )
 
-triples = parse_mae("Every goblin guard Door1.", extra_verbs=DOMAIN_VERBS["dnd"])
+triples = parse_nce("Every goblin guard Door1.", extra_verbs=DOMAIN_VERBS["dnd"])
 records = emitter.emit_triples(triples)  # Neo4j / vector DB
 facts = emitter.emit_datalog(triples)  # Prolog / symbolic solvers
 kb = KnowledgeBase(triples)
@@ -51,7 +51,7 @@ kb.ask(predicate="guard")  # pattern query
 kb.infer()  # universal instantiation
 ```
 
-`run_agentic_extraction(user_input, llm)` implements the Phase 4 retry loop: the LLM is injected as a callable, invalid MAE is fed back as an error, and parsing stays deterministic. `SYSTEM_PROMPT` contains the extraction contract from the plan.
+`run_agentic_extraction(user_input, llm)` implements the Phase 4 retry loop: the LLM is injected as a callable, invalid NCE is fed back as an error, and parsing stays deterministic. `SYSTEM_PROMPT` contains the extraction contract from the plan.
 
 ## Rejection examples
 
@@ -61,14 +61,14 @@ kb.infer()  # universal instantiation
 | `John see it.`                      | `AnaphoraError`    | Pronouns are not allowed; use a proper noun such as `Fido`.            |
 | `John see X1.`                      | `VariableError`    | Variables are not allowed; use a proper noun such as `Fido`.           |
 | `Every man see some dog.`           | `FlatScopeError`   | A sentence cannot contain both a quantified subject and object.        |
-| `John see a dog. The dog is happy.` | `MAESyntaxError`   | A quantified noun is one-shot; `the dog` is not a valid reference.     |
+| `John see a dog. The dog is happy.` | `NCESyntaxError`   | A quantified noun is one-shot; `the dog` is not a valid reference.     |
 | `John see a glorb.`                 | `InvalidWordError` | Common nouns and attributes must appear in Open English WordNet 2025+. |
 
-Plural nouns and `are` are accepted without number checks. Proper nouns are exempt from WordNet lookup. Parsing requires the local `oewn:2025+` data; the setup command above downloads it once, and parsing never downloads data itself. `extract_mae()` feeds actionable verb, vocabulary, variable, pronoun, and flat-scope errors back to the LLM during agentic retries.
+Plural nouns and `are` are accepted without number checks. Proper nouns are exempt from WordNet lookup. Parsing requires the local `oewn:2025+` data; the setup command above downloads it once, and parsing never downloads data itself. `extract_nce()` feeds actionable verb, vocabulary, variable, pronoun, and flat-scope errors back to the LLM during agentic retries.
 
 ## Documentation
 
-- [docs/spec.md](docs/spec.md) — normative MAE language/parser specification.
+- [docs/spec.md](docs/spec.md) — normative NCE language/parser specification.
 - [docs/nce-implementation.md](docs/nce-implementation.md) — NCE runtime status and implementation roadmap.
 - [NATURAL_ENGLISH_SPEC.md](NATURAL_ENGLISH_SPEC.md) — NCE language target.
 

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from minimal_assertional_english import ControlledEnglish
-from minimal_assertional_english.config import ControlledEnglishConfig
+from natural_controlled_english import ControlledEnglish
+from natural_controlled_english.config import ControlledEnglishConfig
 
 SPEC_TEST = Path(__file__).resolve().parents[1] / "NATURAL_ENGLISH_SPEC_TEST.md"
 CHAPTER_NCE = (
@@ -93,6 +93,17 @@ def test_natural_english_spec_chapter_is_analyzed_with_structured_diagnostics():
     ce = ControlledEnglish(config=ControlledEnglishConfig(mode="nce"))
     full_example = FULL_EXAMPLE.read_text(encoding="utf-8")
     assert len(full_example.splitlines()) >= 60
+
+    # Apply the NCE fixture workflow to the authored example itself, not only
+    # to the normalized companion translation. Literary NCE preserves source
+    # paragraphs while exposing typed discourse metadata.
+    doc = ce.parse(full_example)
+    assert doc.type == "document"
+    assert len(doc.sentences) == 34
+    assert all(sentence.type == "narrative_sentence" for sentence in doc.sentences)
+    assert ce.render(doc, mode="natural") == full_example.strip()
+    assert any(sentence.kind == "question" for sentence in doc.sentences)
+    assert any("Mr. Bennet" in sentence.sources for sentence in doc.sentences)
 
     # The raw literary chapter is the integration target. The parser should
     # analyze it without crashing and return structured diagnostics for

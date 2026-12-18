@@ -2,7 +2,7 @@
 
 ## 1. Project objective
 
-Evolve the existing `minimal_assertional_english` package into a general-purpose Controlled Natural Language (CNL) framework for English that supports deterministic syntactic and semantic interpretation, structured data extraction, text generation and canonical rewriting.
+Evolve the existing `natural_controlled_english` package into a general-purpose Controlled Natural Language (CNL) framework for English that supports deterministic syntactic and semantic interpretation, structured data extraction, text generation and canonical rewriting.
 
 The framework must be domain-independent and capable of representing content including:
 
@@ -17,7 +17,7 @@ The framework must be domain-independent and capable of representing content inc
 
 The system must not attempt to understand unrestricted natural English. It must define a formally supported subset of English that is sufficiently expressive to produce natural-looking, complex sentences.
 
-Every accepted input must have exactly one distinct, valid semantic interpretation under the configured grammar, lexicon and semantic rules. This extends MAE's existing "one parse tree per accepted input" guarantee to a "one valid semantic interpretation per accepted input" guarantee.
+Every accepted input must have exactly one distinct, valid semantic interpretation under the configured grammar, lexicon and semantic rules. This extends NCE's existing "one parse tree per accepted input" guarantee to a "one valid semantic interpretation per accepted input" guarantee.
 
 ## 2. Technology constraints
 
@@ -43,7 +43,7 @@ Do not use:
 - Paid APIs.
 - Machine-learning-based disambiguation.
 
-The core language system must operate entirely offline after installation of its dependencies and WordNet data. Existing optional agent-integration helpers (for example, LLM-assisted MAE extraction retries) may accept a caller-supplied LLM, but they must remain outside the deterministic parse/validate/rewrite path and must not influence accepted interpretations.
+The core language system must operate entirely offline after installation of its dependencies and WordNet data. Existing optional agent-integration helpers (for example, LLM-assisted NCE extraction retries) may accept a caller-supplied LLM, but they must remain outside the deterministic parse/validate/rewrite path and must not influence accepted interpretations.
 
 ## 3. Fundamental principles
 
@@ -59,7 +59,7 @@ The core language system must operate entirely offline after installation of its
 1. Never silently discard unsupported or unrecognised content.
 1. Do not silently select the first or most frequent WordNet sense.
 1. Do not require domain-specific Python implementations for ordinary vocabulary extensions.
-1. Preserve MAE's deterministic, offline, no-guessing posture as the system grows in expressiveness.
+1. Preserve NCE's deterministic, offline, no-guessing posture as the system grows in expressiveness.
 
 ## 4. System architecture
 
@@ -993,7 +993,7 @@ Document-level references must be resolved using explicit identifiers, grammatic
 Provide a clean public API similar to:
 
 ```python
-from minimal_assertional_english import ControlledEnglish
+from natural_controlled_english import ControlledEnglish
 
 language = ControlledEnglish(extensions=["cooking", "fantasy"])
 
@@ -1034,14 +1034,14 @@ entry = language.lookup("rice")
 
 ## 17. Error reporting
 
-Implement structured exception types. Existing MAE errors should be retained where compatible and mapped into this hierarchy:
+Implement structured exception types. Existing NCE errors should be retained where compatible and mapped into this hierarchy:
 
 ```text
-ControlledEnglishError (base; compatible with existing MAEError/ValueError contract)
+ControlledEnglishError (base; compatible with existing NCEError/ValueError contract)
   LexicalError
     UnknownWordError        (existing InvalidWordError)
     UnknownPhraseError
-  SyntaxError               (existing MAESyntaxError)
+  SyntaxError               (existing NCESyntaxError)
   SemanticError
     InvalidQuantityError
     InvalidUnitError
@@ -1176,7 +1176,7 @@ These examples must not require separate domain-specific grammars.
 Target structure (within the existing `src/` package layout):
 
 ```text
-src/minimal_assertional_english/
+src/natural_controlled_english/
     __init__.py
     api.py                  # ControlledEnglish facade
     parser.py
@@ -1191,7 +1191,7 @@ src/minimal_assertional_english/
     config.py
 
     grammar/
-        core.lark           # may evolve from existing mae.lark
+        core.lark           # may evolve from existing nce.lark
         lexical.lark
         quantities.lark
         noun_phrases.lark
@@ -1255,7 +1255,7 @@ README.md
 SPEC.md
 ```
 
-The implementation may adjust the internal module structure where justified, but it should preserve the existing package name, public import path, and CLI entry point unless a deliberate migration is documented. Existing modules such as `agent.py`, `emitters.py`, `query.py`, `lexicon.py`, and `mae.lark` may be retained, adapted, or superseded as part of the migration.
+The implementation may adjust the internal module structure where justified, but it should preserve the existing package name, public import path, and CLI entry point unless a deliberate migration is documented. Existing modules such as `agent.py`, `emitters.py`, `query.py`, `lexicon.py`, and `nce.lark` may be retained, adapted, or superseded as part of the migration.
 
 ## 20. Formal correctness requirements
 
@@ -1425,7 +1425,7 @@ Deliver:
 
 ### 24.1 Backward compatibility and migration
 
-- Preserve existing MAE-compatible parsing behavior for inputs currently accepted by the package where they remain unambiguous under the expanded language.
+- Preserve existing NCE-compatible parsing behavior for inputs currently accepted by the package where they remain unambiguous under the expanded language.
 - Existing command-line workflows should continue to work, with new subcommands/flags added for validation, analysis, and rewriting.
 - The `minimal-assertional-english` package name and console script may remain for compatibility during the migration, even if the internal API adds a `ControlledEnglish` facade.
 

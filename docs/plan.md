@@ -2,7 +2,7 @@
 
 ## Goal
 
-Extend Minimal Assertional English (MAE) into a *constrained Attempto Controlled
+Extend Natural Controlled English (NCE) into a *constrained Attempto Controlled
 English (ACE)*: keep the prose-like sentence forms that make ACE useful
 (quantifiers, negation, coordination, conditionals, complement and relative
 clauses, modals, adverbs, imperatives, item lists) while guaranteeing that
@@ -37,7 +37,7 @@ ACE ambiguity hotspots:
 - **Conditionals require `then`** and do not nest; no dangling `else` scope.
 - **Mixed `and`/`or` in one coordination chain is rejected**: since there are
   no brackets, precedence would be a semantic decision.
-- **No pronouns, variables, or definite article** (existing MAE rule): repeated
+- **No pronouns, variables, or definite article** (existing NCE rule): repeated
   proper nouns replace anaphora. `that`/`which`/`who` are reserved function
   words, not pronouns here.
 - A sentence-initial imperative verb is normalised to lowercase using the
@@ -66,7 +66,7 @@ relative_clause::= ("which" | "who" | "that") verb_chain
 noun_phrase    ::= NUMBER? word+ relative_clause? of_phrase? with_phrase?
 ```
 
-Kept from MAE: SVO/intransitive/copula declaratives, `a/an/some/every/no`,
+Kept from NCE: SVO/intransitive/copula declaratives, `a/an/some/every/no`,
 proper nouns, bare items such as `1 cup of rice`, closed base-form verbs,
 imperatives. Added relative to ACE: negation (`not`, `no`), `if … then`,
 clause and predicate coordination, `that`-complements, restrictive relative
@@ -98,7 +98,7 @@ The transformer emits immutable nodes with no discourse state:
   a `RelativeRef` subject that denotes the attaching noun phrase.
 - `Item`, `Imperative` as before.
 
-Emitters render these nodes directly (canonical MAE, SPO JSON, Datalog) and
+Emitters render these nodes directly (canonical NCE, SPO JSON, Datalog) and
 `to_triples()` flattens compound nodes without inventing facts.
 
 ### 5. Work plan
@@ -106,7 +106,7 @@ Emitters render these nodes directly (canonical MAE, SPO JSON, Datalog) and
 | Phase | Work                                                                                                                 | Verification                                            |
 | ----- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | 0     | Research ACE primary sources                                                                                         | `docs/research/attempto-controlled-english.md`          |
-| 1     | Rewrite `mae.lark` with the controlled CFG; keep verb injection                                                      | Lark builds; prototype corpus parses with one tree each |
+| 1     | Rewrite `nce.lark` with the controlled CFG; keep verb injection                                                      | Lark builds; prototype corpus parses with one tree each |
 | 2     | Add AST nodes and transformer rules for connectives, conditionals, negation, modals, adverbs, relatives, complements | unit tests on exact ASTs                                |
 | 3     | Add `AmbiguityError`, explicit-forest parse check, `count_parses`/`assert_unambiguous`, capitalization normalization | ambiguity corpus test; rejection tests                  |
 | 4     | Extend WordNet helpers with POS lookup and use them in validation                                                    | POS tests (adverb vs noun, unknown words)               |
@@ -115,7 +115,7 @@ Emitters render these nodes directly (canonical MAE, SPO JSON, Datalog) and
 
 ### 6. Non-goals (deferred)
 
-- Wh-questions and yes/no questions (ACE has them; MAE is assertional).
+- Wh-questions and yes/no questions (ACE has them; NCE is assertional).
 - Passive voice, ditransitive/prepositional verbs, number agreement,
   superlatives/comparatives, discourse anaphora, nested conditionals.
 - Bracketed mixed connectives (would need punctuation or parentheses).

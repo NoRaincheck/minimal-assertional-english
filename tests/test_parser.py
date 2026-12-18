@@ -6,20 +6,20 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from minimal_assertional_english import (
+from natural_controlled_english import (
     AnaphoraError,
     Constant,
     FlatScopeError,
     InvalidVerbError,
     InvalidWordError,
-    MAESyntaxError,
+    NCESyntaxError,
     NounPhrase,
     QuantifiedNoun,
     Triple,
     VariableError,
-    parse_mae,
+    parse_nce,
 )
-from minimal_assertional_english.grammar import verb_pattern
+from natural_controlled_english.grammar import verb_pattern
 
 
 @pytest.mark.parametrize(
@@ -66,8 +66,8 @@ from minimal_assertional_english.grammar import verb_pattern
         ),
     ],
 )
-def test_valid_mae(text: str, expected: list[Triple]) -> None:
-    assert parse_mae(text) == expected
+def test_valid_nce(text: str, expected: list[Triple]) -> None:
+    assert parse_nce(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -77,61 +77,61 @@ def test_valid_mae(text: str, expected: list[Triple]) -> None:
         ("A man who is happy walk.", AnaphoraError),
         ("John walked.", InvalidVerbError),
         ("John sees.", InvalidVerbError),
-        ("John see the dog.", MAESyntaxError),
+        ("John see the dog.", NCESyntaxError),
         ("Every man see a dog.", FlatScopeError),
         ("John see X1.", VariableError),
     ],
 )
-def test_invalid_mae(text: str, error: type[Exception]) -> None:
+def test_invalid_nce(text: str, error: type[Exception]) -> None:
     with pytest.raises(error) as exc:
-        parse_mae(text)
-    assert isinstance(exc.value, ValueError), "all MAE errors are ValueErrors"
+        parse_nce(text)
+    assert isinstance(exc.value, ValueError), "all NCE errors are ValueErrors"
 
 
 def test_flat_scope_error_is_actionable() -> None:
     with pytest.raises(
         FlatScopeError,
-        match="MAE Flat Scope Violation: Cannot have both 'every' and 'a'.*Proper Noun",
+        match="NCE Flat Scope Violation: Cannot have both 'every' and 'a'.*Proper Noun",
     ):
-        parse_mae("Every man see a dog.")
+        parse_nce("Every man see a dog.")
 
 
 def test_closed_verb_dictionary_accepts_base_forms_only() -> None:
     with pytest.raises(InvalidVerbError, match="Invalid verb 'mix'"):
-        parse_mae("Chef mix Ingredient1.")
+        parse_nce("Chef mix Ingredient1.")
     assert (
-        parse_mae("Chef mix Ingredient1.", extra_verbs=("mix",))[0].predicate == "mix"
+        parse_nce("Chef mix Ingredient1.", extra_verbs=("mix",))[0].predicate == "mix"
     )
     with pytest.raises(InvalidVerbError, match="Invalid verb 'mixes'"):
-        parse_mae("Chef mixes Ingredient1.", extra_verbs=("mix",))
+        parse_nce("Chef mixes Ingredient1.", extra_verbs=("mix",))
     with pytest.raises(InvalidVerbError, match="Invalid verb 'devour'"):
-        parse_mae("Chef devour Ingredient1.", extra_verbs=("mix",))
+        parse_nce("Chef devour Ingredient1.", extra_verbs=("mix",))
 
 
 def test_wordnet_rejects_unknown_common_words() -> None:
     with pytest.raises(InvalidWordError, match="'glorb'"):
-        parse_mae("John see a glorb.")
+        parse_nce("John see a glorb.")
     with pytest.raises(InvalidWordError, match="'glorb'"):
-        parse_mae("Fido is glorb.")
+        parse_nce("Fido is glorb.")
 
 
 def test_wordnet_checks_configured_domain_verbs() -> None:
     with pytest.raises(InvalidWordError, match="configured verb 'glorb'"):
-        parse_mae("Chef glorb Flour1.", extra_verbs=("glorb",))
+        parse_nce("Chef glorb Flour1.", extra_verbs=("glorb",))
     with pytest.raises(InvalidWordError, match="configured verb 'mixes'"):
-        parse_mae("Chef mixes Flour1.", extra_verbs=("mixes",))
+        parse_nce("Chef mixes Flour1.", extra_verbs=("mixes",))
 
 
 def test_syntax_error_has_position() -> None:
-    with pytest.raises(MAESyntaxError, match="MAE syntax error"):
-        parse_mae("John see a.")
+    with pytest.raises(NCESyntaxError, match="NCE syntax error"):
+        parse_nce("John see a.")
 
 
 def test_prose_noun_phrase_items() -> None:
-    assert parse_mae("1 cup of rice") == [
+    assert parse_nce("1 cup of rice") == [
         Triple(NounPhrase("cup", quantity=1, of=NounPhrase("rice")), "is", "item")
     ]
-    assert parse_mae("1 black tea with skim milk") == [
+    assert parse_nce("1 black tea with skim milk") == [
         Triple(
             NounPhrase(
                 "tea",
@@ -143,7 +143,7 @@ def test_prose_noun_phrase_items() -> None:
             "item",
         )
     ]
-    assert parse_mae("1 cup of fried rice and 2 boiled eggs") == [
+    assert parse_nce("1 cup of fried rice and 2 boiled eggs") == [
         Triple(
             NounPhrase("cup", quantity=1, of=NounPhrase("rice", adjectives=("fried",))),
             "is",
@@ -156,8 +156,8 @@ def test_prose_noun_phrase_items() -> None:
 def test_stateless_parser_is_thread_safe() -> None:
     texts = ["John see a dog.", "Every man walk.", "Server1 is happy."] * 20
     with ThreadPoolExecutor(max_workers=8) as pool:
-        results = list(pool.map(parse_mae, texts))
-    expected = [parse_mae(text) for text in texts]
+        results = list(pool.map(parse_nce, texts))
+    expected = [parse_nce(text) for text in texts]
     assert results == expected
 
 

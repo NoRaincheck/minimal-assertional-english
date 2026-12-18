@@ -1,7 +1,7 @@
 import pytest
 
-from minimal_assertional_english.errors import ExtensionConflictError
-from minimal_assertional_english.extensions.registry import ExtensionRegistry
+from natural_controlled_english.errors import ExtensionConflictError
+from natural_controlled_english.extensions.registry import ExtensionRegistry
 
 
 def test_extension_conflict_detected():

@@ -1,8 +1,8 @@
 import pytest
 
-from minimal_assertional_english import ControlledEnglish
-from minimal_assertional_english.config import ControlledEnglishConfig
-from minimal_assertional_english.lexicon import DOMAIN_VERBS
+from natural_controlled_english import ControlledEnglish
+from natural_controlled_english.config import ControlledEnglishConfig
+from natural_controlled_english.lexicon import DOMAIN_VERBS
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""MAE lexical validation against Open English WordNet."""
+"""NCE lexical validation against Open English WordNet."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from wn.morphy import Morphy
 from .errors import (
     AnaphoraError,
     InvalidWordError,
-    MAESyntaxError,
+    NCESyntaxError,
     VariableError,
     WordNetUnavailableError,
 )
@@ -80,7 +80,7 @@ def require_wordnet_pos(form: str, *parts_of_speech: str) -> None:
 
 
 def is_english_verb_lemma(form: str) -> bool:
-    """Check that a configured MAE verb is a base-form English verb."""
+    """Check that a configured NCE verb is a base-form English verb."""
     with _WORDNET_LOCK:
         return any(
             word.lemma().casefold() == form.casefold()
@@ -129,7 +129,7 @@ def validate_lexicon(
         if variable:
             name = variable.group()
             msg = (
-                f"MAE Variable Violation: '{name}' is a variable. "
+                f"NCE Variable Violation: '{name}' is a variable. "
                 "Variables are not allowed; use a Proper Noun like Fido."
             )
             raise VariableError(msg)
@@ -139,11 +139,11 @@ def validate_lexicon(
         low = word.lower()
 
         if not allow_definite_article and low == "the":
-            raise MAESyntaxError(
-                "MAE syntax violation: the definite article 'the' is not allowed. "
+            raise NCESyntaxError(
+                "NCE syntax violation: the definite article 'the' is not allowed. "
                 "Use a Proper Noun like Fido for a later reference."
             )
 
         if not allow_pronouns and low in PRONOUNS:
-            msg = f"MAE Stateless Violation: '{word}' is a pronoun. Use a Proper Noun like Fido."
+            msg = f"NCE Stateless Violation: '{word}' is a pronoun. Use a Proper Noun like Fido."
             raise AnaphoraError(msg)

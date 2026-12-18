@@ -1,18 +1,18 @@
-"""Interpret parsed MAE statements into the universal semantic AST."""
+"""Interpret parsed NCE statements into the universal semantic AST."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 
-from . import nodes as mae
-from .ast import nodes as ast
-from .ast.normalization import normalize_document
+from . import nodes as nce
+from .semantic_ast import nodes as ast
+from .semantic_ast.normalization import normalize_document
 from .errors import RelationshipAmbiguityError
 from .semantics.relationships import resolve_relationship
 
 
 def _quantity_from_phrase(
-    phrase: mae.NounPhrase | mae.QuantifiedNoun,
+    phrase: nce.NounPhrase | nce.QuantifiedNoun,
 ) -> ast.Quantity | ast.Measurement | None:
     if phrase.quantity is None:
         return None
@@ -21,7 +21,7 @@ def _quantity_from_phrase(
     )
     # Heuristic: if noun is a unit-like token and there is an 'of' target, treat as measurement.
     if (
-        isinstance(phrase, mae.NounPhrase)
+        isinstance(phrase, nce.NounPhrase)
         and phrase.of is not None
         and phrase.noun
         in {
@@ -50,20 +50,20 @@ def _quantity_from_phrase(
 
 
 def _entity_from_node(
-    node: mae.Node, *, role: str = "entity"
+    node: nce.Node, *, role: str = "entity"
 ) -> ast.Entity | ast.Quantity | ast.Measurement | ast.Reference | str:
     if isinstance(node, str):
         # bare attribute
         return node
-    if isinstance(node, mae.Constant):
+    if isinstance(node, nce.Constant):
         return ast.Entity(
             noun=node.name, lemma=node.name, proper=True, number="singular"
         )
-    if isinstance(node, mae.RelativeRef):
+    if isinstance(node, nce.RelativeRef):
         return ast.Reference(
             name="it"
         )  # placeholder; relative binding handled elsewhere
-    if isinstance(node, (mae.NounPhrase, mae.QuantifiedNoun)):
+    if isinstance(node, (nce.NounPhrase, nce.QuantifiedNoun)):
         noun = node.noun
         lemma = noun[:-1] if noun.endswith("s") and not noun.endswith("ss") else noun
         number = (
@@ -71,7 +71,7 @@ def _entity_from_node(
         )
         quantifier = None
         definite = False
-        if isinstance(node, mae.QuantifiedNoun):
+        if isinstance(node, nce.QuantifiedNoun):
             quantifier = node.source_quantifier or (
                 "every"
                 if node.quantifier == "forall"
@@ -206,7 +206,7 @@ def _entity_from_node(
             try:
                 rel_def = resolve_relationship("with", source=entity, target=target)
             except RelationshipAmbiguityError:
-                # Deterministic safe fallback for existing MAE noun phrases:
+                # Deterministic safe fallback for existing NCE noun phrases:
                 # treat "with" as generic accompaniment/modifier relation but mark implicit.
                 # For strict rewrite mode callers may still get ambiguity via analyze/interpretations.
                 rel_def = None
@@ -245,7 +245,7 @@ def _entity_from_node(
     return str(node)
 
 
-def _action_from_triple(stmt: mae.Triple) -> ast.Action:
+def _action_from_triple(stmt: nce.Triple) -> ast.Action:
     subject = _entity_from_node(stmt.subject)
     obj = _entity_from_node(stmt.object) if stmt.object is not None else None
     complement = (
@@ -274,7 +274,7 @@ def _action_from_triple(stmt: mae.Triple) -> ast.Action:
 
 
 def _node_from_statement(
-    stmt: mae.Statement,
+    stmt: nce.Statement,
 ) -> (
     ast.Sentence
     | ast.Condition
@@ -283,9 +283,9 @@ def _node_from_statement(
     | ast.Action
     | ast.Entity
 ):
-    if isinstance(stmt, mae.Triple):
+    if isinstance(stmt, nce.Triple):
         return ast.Sentence(node=_action_from_triple(stmt), mood="declarative")
-    if isinstance(stmt, mae.Connective):
+    if isinstance(stmt, nce.Connective):
         items = tuple(_node_from_statement(s) for s in stmt.parts)
         if stmt.op == "or":
             return ast.Sentence(
@@ -294,7 +294,7 @@ def _node_from_statement(
         return ast.Sentence(
             node=ast.Conjunction(items=tuple(_unwrap_sentence(i) for i in items))
         )
-    if isinstance(stmt, mae.Conditional):
+    if isinstance(stmt, nce.Conditional):
         return ast.Sentence(
             node=ast.Condition(
                 if_clause=_unwrap_sentence(_node_from_statement(stmt.antecedent)),
@@ -302,10 +302,10 @@ def _node_from_statement(
             ),
             mood="conditional",
         )
-    if isinstance(stmt, mae.Item):
+    if isinstance(stmt, nce.Item):
         entity = _entity_from_node(stmt.phrase)
         return ast.Sentence(node=entity, mood="fragment")
-    if isinstance(stmt, mae.Imperative):
+    if isinstance(stmt, nce.Imperative):
         obj = _entity_from_node(stmt.object) if stmt.object is not None else None
         return ast.Sentence(
             node=ast.Action(
@@ -326,7 +326,7 @@ def _unwrap_sentence(node):
     return node
 
 
-def interpret(statements: list[mae.Statement]) -> ast.Document:
+def interpret(statements: list[nce.Statement]) -> ast.Document:
     return normalize_document(
         ast.Document(sentences=tuple(_node_from_statement(s) for s in statements))
     )

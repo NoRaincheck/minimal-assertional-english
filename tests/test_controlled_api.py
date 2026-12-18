@@ -1,4 +1,4 @@
-from minimal_assertional_english import ControlledEnglish
+from natural_controlled_english import ControlledEnglish
 
 
 def test_controlled_english_parse_and_render_round_trip():

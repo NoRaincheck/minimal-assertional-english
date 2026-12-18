@@ -1,4 +1,4 @@
-// Minimal Assertional English (MAE) -- unique-parse controlled CFG.
+// Natural Controlled English (NCE) -- unique-parse controlled CFG.
 //
 // ACE-inspired controlled syntax. Ambiguity is removed structurally:
 // - and/or join clauses or predicates, never noun phrases or PPs;

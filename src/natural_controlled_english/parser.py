@@ -1,4 +1,4 @@
-"""Deterministic MAE parser: grammar -> unique parse tree -> AST.
+"""Deterministic NCE parser: grammar -> unique parse tree -> AST.
 
 There is no semantic disambiguation pass. The Lark Earley parser is built with
 ``ambiguity="explicit"``; any text with more than one derivation is rejected
@@ -21,8 +21,8 @@ from .errors import (
     AnaphoraError,
     FlatScopeError,
     InvalidVerbError,
-    MAEError,
-    MAESyntaxError,
+    NCEError,
+    NCESyntaxError,
 )
 from .grammar import build_grammar
 from .lexical import (
@@ -98,7 +98,7 @@ def _count_trees(tree_node: tree.Tree) -> int:
     return 1
 
 
-class MAETransformer(Transformer):
+class NCETransformer(Transformer):
     """Stateless transformer: builds AST nodes and enforces flat scope."""
 
     def __init__(
@@ -131,7 +131,7 @@ class MAETransformer(Transformer):
             if isinstance(child, (Triple, Connective, Conditional))
         ]
         if len(parts) != 2:
-            raise MAESyntaxError("MAE syntax error: malformed conditional.")
+            raise NCESyntaxError("NCE syntax error: malformed conditional.")
         return Conditional(parts[0], parts[1])
 
     def declarative_coordination(self, children: list[Any]) -> Statement:
@@ -161,7 +161,7 @@ class MAETransformer(Transformer):
             return "and"
         if len(ops) > 1:
             raise AmbiguityError(
-                "MAE ambiguity violation: mixed 'and'/'or' in one coordination. "
+                "NCE ambiguity violation: mixed 'and'/'or' in one coordination. "
                 "Split into separate sentences."
             )
         return next(iter(ops))
@@ -339,7 +339,7 @@ class MAETransformer(Transformer):
             elif isinstance(child, NounPhrase):
                 tail = child
         if tail is None:
-            raise MAESyntaxError("MAE syntax error: malformed noun phrase.")
+            raise NCESyntaxError("NCE syntax error: malformed noun phrase.")
         if quantity is None:
             return tail
         return replace(tail, quantity=quantity)
@@ -351,7 +351,7 @@ class MAETransformer(Transformer):
             if isinstance(child, str) and not isinstance(child, Token)
         ]
         if not words:
-            raise MAESyntaxError("MAE syntax error: noun phrase missing noun.")
+            raise NCESyntaxError("NCE syntax error: noun phrase missing noun.")
         noun = words[-1]
         adjectives = tuple(words[:-1])
         relative: tuple[RelativeClause, ...] = tuple(
@@ -436,7 +436,7 @@ class MAETransformer(Transformer):
                 "every" if obj.quantifier == "forall" else "some"
             )
             message = (
-                "MAE Flat Scope Violation: Cannot have both "
+                "NCE Flat Scope Violation: Cannot have both "
                 f"'{subject_quantifier}' and '{object_quantifier}' in one sentence. "
                 "Use a Proper Noun like Fido across multiple sentences."
             )
@@ -452,7 +452,7 @@ class MAETransformer(Transformer):
         )
 
 
-class MAEParser:
+class NCEParser:
     """Reusable, stateless parser for one closed verb lexicon."""
 
     def __init__(
@@ -482,7 +482,7 @@ class MAEParser:
             ambiguity="explicit",
             start="start",
         )
-        self._transformer = MAETransformer(
+        self._transformer = NCETransformer(
             self.valid_verbs, allow_open_verbs=allow_open_verbs
         )
 
@@ -603,7 +603,7 @@ class MAEParser:
         )
         grammar = build_grammar(extras, allow_open_verbs=False)
         lark = Lark(grammar, parser="earley", ambiguity="explicit", start="start")
-        transformer = MAETransformer(
+        transformer = NCETransformer(
             sorted({*DEFAULT_VERBS, *extras}), allow_open_verbs=True
         )
         return lark, transformer
@@ -628,7 +628,7 @@ class MAEParser:
         parses = _count_trees(derived)
         if parses != 1:
             raise AmbiguityError(
-                f"MAE ambiguity violation: {parses} parse trees for {text!r}. "
+                f"NCE ambiguity violation: {parses} parse trees for {text!r}. "
                 "Rephrase using the controlled subset (see docs/plan.md)."
             )
         return derived
@@ -661,15 +661,15 @@ class MAEParser:
         parses = _count_trees(derived)
         if parses != 1:
             raise AmbiguityError(
-                f"MAE ambiguity violation: {parses} parse trees for {text!r}. "
+                f"NCE ambiguity violation: {parses} parse trees for {text!r}. "
                 "Rephrase using the controlled subset (see docs/plan.md)."
             )
         try:
             return cast(list[Statement], transformer.transform(derived))
         except exceptions.VisitError as exc:
-            if isinstance(exc.orig_exc, MAEError):
+            if isinstance(exc.orig_exc, NCEError):
                 raise exc.orig_exc from exc
-            raise MAEError(f"MAE transformation failed: {exc}") from exc
+            raise NCEError(f"NCE transformation failed: {exc}") from exc
 
     def parse(self, text: str) -> list[Triple]:
         """Compatibility API: lower all statements to triples."""
@@ -685,7 +685,7 @@ class MAEParser:
         token = str(exc.token).lower()
         if words_before.intersection({"who", "which"}):
             raise AnaphoraError(
-                "MAE Stateless Violation: 'who'/'which' needs a base-form verb "
+                "NCE Stateless Violation: 'who'/'which' needs a base-form verb "
                 "in a relative clause. Use a Proper Noun like Fido."
             ) from exc
         if (
@@ -694,11 +694,11 @@ class MAEParser:
             and token not in _FORBIDDEN_VERB_NEIGHBOURS
             and not words_before.intersection(self.valid_verbs)
         ):
-            raise MAETransformer._invalid_verb(
+            raise NCETransformer._invalid_verb(
                 str(exc.token), self.valid_verbs
             ) from exc
-        message = f"MAE syntax error at line {exc.line}, column {exc.column}: {exc}"
-        raise MAESyntaxError(message) from exc
+        message = f"NCE syntax error at line {exc.line}, column {exc.column}: {exc}"
+        raise NCESyntaxError(message) from exc
 
     def _raise_scan_error(
         self, exc: exceptions.UnexpectedInput, normalized: str
@@ -712,7 +712,7 @@ class MAEParser:
             prefix = line[:column]
             if re.search(r"\b(?:who|which)\b", prefix, re.IGNORECASE):
                 raise AnaphoraError(
-                    "MAE Stateless Violation: 'who'/'which' needs a base-form verb "
+                    "NCE Stateless Violation: 'who'/'which' needs a base-form verb "
                     "in a relative clause. Use a Proper Noun like Fido."
                 ) from exc
             if (
@@ -720,9 +720,9 @@ class MAEParser:
                 and token not in _FORBIDDEN_VERB_NEIGHBOURS
                 and token not in self.valid_verbs
             ):
-                raise MAETransformer._invalid_verb(token, self.valid_verbs) from exc
-        message = f"MAE syntax error at line {exc.line}, column {exc.column}: {exc}"
-        raise MAESyntaxError(message) from exc
+                raise NCETransformer._invalid_verb(token, self.valid_verbs) from exc
+        message = f"NCE syntax error at line {exc.line}, column {exc.column}: {exc}"
+        raise NCESyntaxError(message) from exc
 
     def _normalize(self, text: str) -> str:
         raw = text.strip()
@@ -754,8 +754,8 @@ class MAEParser:
 
 
 @lru_cache(maxsize=32)
-def _parser_for(extra_verbs: tuple[str, ...] = ()) -> MAEParser:
-    return MAEParser(extra_verbs)
+def _parser_for(extra_verbs: tuple[str, ...] = ()) -> NCEParser:
+    return NCEParser(extra_verbs)
 
 
 def parse_tree(text: str, *, extra_verbs: Iterable[str] = ()) -> tree.Tree:
@@ -765,7 +765,7 @@ def parse_tree(text: str, *, extra_verbs: Iterable[str] = ()) -> tree.Tree:
 
 
 def count_parses(text: str, *, extra_verbs: Iterable[str] = ()) -> int:
-    """Public unambiguity probe: number of CFG derivations (1 for valid MAE)."""
+    """Public unambiguity probe: number of CFG derivations (1 for valid NCE)."""
     extras = tuple(sorted({verb.lower() for verb in extra_verbs}))
     return _parser_for(extras).count_parses(text)
 
@@ -783,7 +783,7 @@ def parse_statements(text: str, *, extra_verbs: Iterable[str] = ()) -> list[Stat
     return _parser_for(extras).parse_statements(text)
 
 
-def parse_mae(text: str, *, extra_verbs: Iterable[str] = ()) -> list[Triple]:
-    """Parse MAE text into validated triples (compatibility lowering)."""
+def parse_nce(text: str, *, extra_verbs: Iterable[str] = ()) -> list[Triple]:
+    """Parse NCE text into validated triples (compatibility lowering)."""
     extras = tuple(sorted({verb.lower() for verb in extra_verbs}))
     return _parser_for(extras).parse(text)

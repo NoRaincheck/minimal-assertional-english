@@ -1,20 +1,20 @@
-"""Minimal Assertional English: a deterministic, atomic, flat-scope parser."""
+"""Natural Controlled English: a deterministic, atomic, flat-scope parser."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-from .agent import AgentResult, build_prompt, extract_mae, run_agentic_extraction
+from .agent import AgentResult, build_prompt, extract_nce, run_agentic_extraction
 from .api import ControlledEnglish
-from .emitters import MAEEmitter, emitter, verify_round_trip
+from .emitters import NCEEmitter, emitter, verify_nce_round_trip
 from .errors import (
     AmbiguityError,
     AnaphoraError,
     FlatScopeError,
     InvalidVerbError,
     InvalidWordError,
-    MAEError,
-    MAESyntaxError,
+    NCEError,
+    NCESyntaxError,
     ScopeAmbiguityError,
     VariableError,
     WordNetUnavailableError,
@@ -44,10 +44,10 @@ from .nodes import (
     to_triples,
 )
 from .parser import (
-    MAEParser,
+    NCEParser,
     assert_unambiguous,
     count_parses,
-    parse_mae,
+    parse_nce,
     parse_statements,
     parse_tree,
 )
@@ -74,10 +74,10 @@ __all__ = [
     "InvalidWordError",
     "Item",
     "KnowledgeBase",
-    "MAEEmitter",
-    "MAEError",
-    "MAEParser",
-    "MAESyntaxError",
+    "NCEEmitter",
+    "NCEError",
+    "NCEParser",
+    "NCESyntaxError",
     "NounPhrase",
     "Predicate",
     "QuantifiedNoun",
@@ -92,13 +92,13 @@ __all__ = [
     "build_prompt",
     "count_parses",
     "emitter",
-    "extract_mae",
-    "parse_mae",
+    "extract_nce",
+    "parse_nce",
     "parse_statements",
     "parse_tree",
     "run_agentic_extraction",
     "to_triples",
-    "verify_round_trip",
+    "verify_nce_round_trip",
 ]
 
 

@@ -1,4 +1,4 @@
-"""Build the Lark grammar from mae.lark, injecting closed lexical sets."""
+"""Build the Lark grammar from nce.lark, injecting closed lexical sets."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def word_pattern(adverbs: Iterable[str] = ()) -> str:
 
 @lru_cache(maxsize=1)
 def _base_grammar() -> str:
-    return Path(__file__).with_name("mae.lark").read_text(encoding="utf-8")
+    return Path(__file__).with_name("nce.lark").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=64)
@@ -96,7 +96,7 @@ def build_grammar(
     )
     for pattern, replacement in replacements:
         if not pattern.search(base):
-            message = "mae.lark is missing a terminal line that build_grammar replaces"
+            message = "nce.lark is missing a terminal line that build_grammar replaces"
             raise RuntimeError(message)
         # Use a callable to avoid re.sub backslash-escape processing.
         base = pattern.sub(

@@ -5,7 +5,7 @@ import sys
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "minimal_assertional_english", *args],
+        [sys.executable, "-m", "natural_controlled_english", *args],
         text=True,
         capture_output=True,
         check=False,

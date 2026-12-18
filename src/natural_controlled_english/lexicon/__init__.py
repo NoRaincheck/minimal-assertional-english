@@ -14,6 +14,8 @@ DEFAULT_VERBS: tuple[str, ...] = (
     "wait",
     "bark",
     "sleep",
+    "arrive",
+    "visit",
 )
 
 # Closed adverb set. Reserving these tokens (and excluding them from WORD)
@@ -38,7 +40,7 @@ DEFAULT_ADVERBS: tuple[str, ...] = (
     "often",
 )
 
-# Domain extensions. MAE keeps verbs closed per *pipeline*, so each domain
+# Domain extensions. NCE keeps verbs closed per *pipeline*, so each domain
 # supplies its own finite list instead of letting an LLM invent synonyms.
 CULINARY_VERBS: tuple[str, ...] = (
     "mix",
@@ -104,7 +106,7 @@ GUARDRAIL_VERBS: tuple[str, ...] = (
     "store",
 )
 
-# Pronouns are rejected because MAE has no anaphora resolution.
+# Pronouns are rejected because NCE has no anaphora resolution.
 PRONOUNS: frozenset[str] = frozenset(
     {
         "i",
@@ -164,9 +166,9 @@ DOMAIN_VERBS: dict[str, tuple[str, ...]] = {
     "all": CULINARY_VERBS + DND_VERBS + TABLETOP_VERBS + GUARDRAIL_VERBS,
 }
 
-SYSTEM_PROMPT = """You are a data extraction engine. Translate messy user input into Minimal Assertional English (MAE).
+SYSTEM_PROMPT = """You are a data extraction engine. Translate messy user input into Natural Controlled English (NCE).
 
-MAE RULES:
+NCE RULES:
 1. One fact per sentence; every sentence ends with a period.
 2. No pronouns and no variables. Use a Proper Noun (Fido, Server1) to refer to the same named entity in other sentences.
 3. Quantified nouns such as "a dog" and "every dog" are one-shot; use a Proper Noun when the entity needs another assertion.

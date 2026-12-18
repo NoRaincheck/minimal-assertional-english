@@ -1,6 +1,6 @@
 """Public Controlled English facade.
 
-This is an incremental compatibility layer over the existing MAE parser.
+This is an incremental compatibility layer over the existing NCE parser.
 It exposes the target API shape from SPEC.md while preserving current behavior.
 """
 
@@ -9,14 +9,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .ast_renderer import render_node as render_ast_node
+from .semantic_renderer import render_node as render_semantic_node
 from .config import DEFAULT_CONFIG, ControlledEnglishConfig
-from .errors import MAEError, ResourceLimitError, RoundTripError
+from .errors import NCEError, ResourceLimitError, RoundTripError
 from .extensions.registry import load_extensions
-from .interpreter import interpret
+from .semantic_interpreter import interpret
 from .narrative import looks_like_literary_nce, parse_narrative
-from .parser import MAEParser
-from .renderer import render_mae
+from .parser import NCEParser
+from .emitters import emitter
 from .validator import ValidationResult, validate_text
 
 
@@ -28,12 +28,12 @@ class ControlledEnglish:
     def __post_init__(self) -> None:
         self.registry = load_extensions(self.extensions)
         merged = tuple(self.config.extra_verbs)
-        allow_pronouns = self.config.allow_pronouns or self.config.mode == "nce"
+        allow_pronouns = self.config.allow_pronouns or self.config.mode == "literary"
         allow_definite_article = (
-            self.config.allow_definite_article or self.config.mode == "nce"
+            self.config.allow_definite_article or self.config.mode == "literary"
         )
-        allow_open_verbs = self.config.allow_open_verbs or self.config.mode == "nce"
-        self._parser = MAEParser(
+        allow_open_verbs = self.config.allow_open_verbs or self.config.mode == "literary"
+        self._parser = NCEParser(
             extra_verbs=merged,
             allow_pronouns=allow_pronouns,
             allow_definite_article=allow_definite_article,
@@ -42,7 +42,7 @@ class ControlledEnglish:
 
     def parse(self, text: str, *, root: str = "document"):
         self._check_limits(text)
-        if self.config.mode == "nce" and looks_like_literary_nce(text):
+        if self.config.mode in {"nce", "literary"} and looks_like_literary_nce(text):
             return parse_narrative(text)
         normalized = self.normalize_text(text)
         statements = self._parser.parse_statements(normalized)
@@ -57,7 +57,7 @@ class ControlledEnglish:
         This is a deterministic preprocessing step for NCE-style inputs (quotes,
         em dashes, curly quotes). It does not guess meaning.
         """
-        if self.config.mode != "nce":
+        if self.config.mode not in {"nce", "literary"}:
             return text
         import re
 
@@ -140,29 +140,29 @@ class ControlledEnglish:
             result["statement_count"] = len(document.sentences)
             result["interpretations"] = 1
             result["ast"] = document.to_dict()
-        except MAEError as exc:  # structured diagnostics
+        except NCEError as exc:  # structured diagnostics
             result["error"] = exc.to_dict()
         except ValueError as exc:
             result["error"] = {"error": type(exc).__name__, "message": str(exc)}
         return result
 
     def interpretations(self, text: str):
-        # Current MAE core guarantees one parse/interpretation or error.
+        # Current NCE core guarantees one parse/interpretation or error.
         return [self.parse(text)]
 
     def rewrite(self, text: str, *, mode: str = "explicit") -> str:
         statements = self.parse_statements(text)
-        rendered = render_mae(statements, mode=mode)
+        rendered = emitter.emit_nce(statements)
         # round-trip verification
         if self.parse(rendered).to_dict() != self.parse(text).to_dict():
             raise RoundTripError("Rewrite changed semantic interpretation.")
         return rendered
 
     def render(self, ast: Any, *, mode: str = "canonical") -> str:
-        # Accept MAE statement lists (legacy) or universal AST nodes.
+        # Accept NCE statement lists (legacy) or universal AST nodes.
         if isinstance(ast, list):
-            return render_mae(ast, mode=mode)
-        return render_ast_node(ast, mode=mode)
+            return emitter.emit_nce(ast)
+        return render_semantic_node(ast, mode=mode)
 
     def canonicalize(self, text: str) -> str:
         return self.rewrite(text, mode="canonical")

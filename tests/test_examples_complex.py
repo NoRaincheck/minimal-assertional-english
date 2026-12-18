@@ -2,14 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from minimal_assertional_english import parse_statements
-from minimal_assertional_english.errors import MAEError
+from natural_controlled_english import parse_statements
+from natural_controlled_english.errors import NCEError
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 def test_complex_example_parses():
-    text = (EXAMPLES / "complex.mae").read_text()
+    text = (EXAMPLES / "complex.nce").read_text()
     statements = parse_statements(text)
     assert len(statements) == 12
 
@@ -46,6 +46,6 @@ def test_acceptance_fixtures_document_present():
     ],
 )
 def test_target_spec_examples_are_not_yet_supported(text):
-    # These are acceptance fixtures for the target SPEC, not current MAE syntax.
-    with pytest.raises((MAEError, ValueError)):
+    # These are acceptance fixtures for the target SPEC, not current NCE syntax.
+    with pytest.raises((NCEError, ValueError)):
         parse_statements(text)

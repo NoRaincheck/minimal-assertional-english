@@ -4,29 +4,29 @@ from __future__ import annotations
 
 import pytest
 
-from minimal_assertional_english import (
+from natural_controlled_english import (
     Constant,
-    MAEError,
+    NCEError,
     QuantifiedNoun,
     Triple,
-    extract_mae,
+    extract_nce,
     run_agentic_extraction,
 )
 
 
-def test_extract_mae_strips_markdown_and_prose() -> None:
+def test_extract_nce_strips_markdown_and_prose() -> None:
     raw = """Here is the extraction:
-```mae
+```nce
 John see a dog.
 Fido is happy.
 ```
 Hope that helps.
 """
-    assert extract_mae(raw) == "John see a dog.\nFido is happy."
+    assert extract_nce(raw) == "John see a dog.\nFido is happy."
 
 
-def test_extract_mae_keeps_plural_copula_sentences() -> None:
-    assert extract_mae("Every dogs are happy.") == "Every dogs are happy."
+def test_extract_nce_keeps_plural_copula_sentences() -> None:
+    assert extract_nce("Every dogs are happy.") == "Every dogs are happy."
 
 
 def test_agent_retries_after_flat_scope_violation() -> None:
@@ -56,7 +56,7 @@ def test_agent_succeeds_first_try() -> None:
     result = run_agentic_extraction("John like Fido.", lambda _: "John like Fido.")
     assert result.attempts == 1
     assert result.errors == ()
-    assert result.mae == "John like Fido."
+    assert result.nce == "John like Fido."
 
 
 def test_agent_prompt_includes_configured_domain_verbs() -> None:
@@ -95,5 +95,5 @@ def test_agent_raises_after_max_attempts() -> None:
     def fake_llm(_: str) -> str:
         return "Every man see a dog."
 
-    with pytest.raises(MAEError, match="after 2 attempts"):
+    with pytest.raises(NCEError, match="after 2 attempts"):
         run_agentic_extraction("Every man see a dog.", fake_llm, max_attempts=2)

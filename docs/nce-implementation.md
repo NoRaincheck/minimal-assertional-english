@@ -9,8 +9,8 @@ specification does not get mistaken for already-implemented behavior.
 Use the existing facade for all NCE work:
 
 ```python
-from minimal_assertional_english import ControlledEnglish
-from minimal_assertional_english.config import ControlledEnglishConfig
+from natural_controlled_english import ControlledEnglish
+from natural_controlled_english.config import ControlledEnglishConfig
 
 ce = ControlledEnglish(config=ControlledEnglishConfig(mode="nce"))
 document = ce.parse(text)
@@ -18,7 +18,7 @@ rendered = ce.render(document, mode="natural")
 report = ce.analyze(text)
 ```
 
-Ordinary short NCE assertions use the MAE-compatible Lark grammar and
+Ordinary short NCE assertions use the NCE-compatible Lark grammar and
 interpreter. Multi-paragraph literary NCE is recognized by the facade and
 parsed by the discourse-preserving literary front end. Both paths return the
 same universal `Document` AST shape and can be rendered through the same
@@ -29,7 +29,7 @@ interface.
 | Capability              | Current behavior                                                                             | Evidence                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | Basic assertions        | Parsed into `Action`, `Entity`, `Condition`, and related nodes                               | Existing parser/API tests                          |
-| Unique MAE parse        | Existing ambiguity and lexical guardrails remain active                                      | `tests/test_unique_parse_ace.py`                   |
+| Unique NCE parse        | Existing ambiguity and lexical guardrails remain active                                      | `tests/test_unique_parse_ace.py`                   |
 | Literary chapter input  | Complete proposed Chapter 1 is accepted as 36 discourse paragraphs                           | `examples/pride-and-prejudice-chapter1.nce`        |
 | Surface preservation    | Natural rendering reproduces the chapter fixture exactly                                     | `tests/test_natural_english_spec_integration.py`   |
 | Dialogue classification | Dialogue, questions, and exclamations are retained as discourse kinds                        | `NarrativeSentence.kind`                           |
@@ -85,7 +85,7 @@ changing the implementation.
 
 ## Change discipline
 
-- Keep MAE behavior backwards compatible unless a test explicitly changes the
+- Keep NCE behavior backwards compatible unless a test explicitly changes the
   NCE contract.
 - Prefer a vertical slice through `parse`, `analyze`, `render`, and the public
   AST rather than a private parser-only feature.

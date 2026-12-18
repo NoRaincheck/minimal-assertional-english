@@ -1,5 +1,5 @@
 [project]
-name = "minimal-assertional-english"
+name = "natural-controlled-english"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -8,7 +8,7 @@ requires-python = ">=3.13"
 dependencies = ["lark>=1.3.1", "wn>=1.1.1"]
 
 [project.scripts]
-minimal-assertional-english = "minimal_assertional_english:main"
+natural-controlled-english = "natural_controlled_english:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

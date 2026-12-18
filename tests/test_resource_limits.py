@@ -1,8 +1,8 @@
 import pytest
 
-from minimal_assertional_english import ControlledEnglish
-from minimal_assertional_english.config import ControlledEnglishConfig, Limits
-from minimal_assertional_english.errors import ResourceLimitError
+from natural_controlled_english import ControlledEnglish
+from natural_controlled_english.config import ControlledEnglishConfig, Limits
+from natural_controlled_english.errors import ResourceLimitError
 
 
 def test_max_input_chars_limit():

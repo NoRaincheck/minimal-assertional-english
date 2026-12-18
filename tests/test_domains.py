@@ -6,22 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from minimal_assertional_english import DOMAIN_VERBS, KnowledgeBase, emitter, parse_mae
+from natural_controlled_english import DOMAIN_VERBS, KnowledgeBase, emitter, parse_nce
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 @pytest.mark.parametrize("domain", ["culinary", "dnd", "guardrails"])
 def test_example_files_parse_with_domain_lexicon(domain: str) -> None:
-    text = (EXAMPLES / f"{domain}.mae").read_text()
-    triples = parse_mae(text, extra_verbs=DOMAIN_VERBS[domain])
+    text = (EXAMPLES / f"{domain}.nce").read_text()
+    triples = parse_nce(text, extra_verbs=DOMAIN_VERBS[domain])
     assert len(triples) >= 10
     assert all(t.predicate for t in triples)
 
 
 def test_recipe_ingredients_and_steps() -> None:
-    text = (EXAMPLES / "culinary.mae").read_text()
-    kb = KnowledgeBase(parse_mae(text, extra_verbs=DOMAIN_VERBS["culinary"]))
+    text = (EXAMPLES / "culinary.nce").read_text()
+    kb = KnowledgeBase(parse_nce(text, extra_verbs=DOMAIN_VERBS["culinary"]))
     assert kb.ask(subject="const:ingredient1", predicate="is")
     assert kb.ask(subject="const:ingredient1", predicate="is", object="flour")
     assert emitter.format_node(kb.ask(predicate="mix")[0].object) == "const:ingredient1"
@@ -32,8 +32,8 @@ def test_recipe_ingredients_and_steps() -> None:
 
 
 def test_dnd_playthrough_inferences() -> None:
-    text = (EXAMPLES / "dnd.mae").read_text()
-    kb = KnowledgeBase(parse_mae(text, extra_verbs=DOMAIN_VERBS["dnd"]))
+    text = (EXAMPLES / "dnd.nce").read_text()
+    kb = KnowledgeBase(parse_nce(text, extra_verbs=DOMAIN_VERBS["dnd"]))
     assert emitter.format_node(kb.ask(predicate="attack")[0].subject) == "const:hero1"
     inferred = kb.infer()
     assert {"subject": "const:hero1", "predicate": "is", "object": "attr:brave"} in [
@@ -53,8 +53,8 @@ def test_dnd_playthrough_inferences() -> None:
 
 
 def test_guardrail_inference() -> None:
-    text = (EXAMPLES / "guardrails.mae").read_text()
-    kb = KnowledgeBase(parse_mae(text, extra_verbs=DOMAIN_VERBS["guardrails"]))
+    text = (EXAMPLES / "guardrails.nce").read_text()
+    kb = KnowledgeBase(parse_nce(text, extra_verbs=DOMAIN_VERBS["guardrails"]))
     assert any(
         emitter.format_node(t.subject) == "const:answer2" and t.object == "helpful"
         for t in kb.infer()
@@ -64,6 +64,6 @@ def test_guardrail_inference() -> None:
 
 
 def test_knowledge_base_ask_accepts_node_and_plain_names() -> None:
-    kb = KnowledgeBase(parse_mae("John like Fido."))
+    kb = KnowledgeBase(parse_nce("John like Fido."))
     assert kb.ask(subject="const:john") == kb.ask(subject="john")
     assert kb.ask(object="const:fido") == kb.ask(object="fido")

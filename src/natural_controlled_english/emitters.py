@@ -1,4 +1,4 @@
-"""Emitters that turn validated MAE statements into backend-ready representations."""
+"""Emitters that turn validated NCE statements into backend-ready representations."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ from .nodes import (
 from .parser import parse_statements
 
 
-class MAEEmitter:
-    """Deterministic emitters for knowledge graphs, Datalog, JSON and MAE."""
+class NCEEmitter:
+    """Deterministic emitters for knowledge graphs, Datalog, JSON and NCE."""
 
     def emit_triples(self, triples: Iterable[Triple]) -> list[Mapping[str, str | None]]:
         """Subject-predicate-object records for graphs / vector databases."""
@@ -143,10 +143,10 @@ class MAEEmitter:
             else:
                 lines.append(f"{pred}({subject}).")
             if t.complement is not None:
-                lines.append(f"% that-clause: {self.emit_mae([t.complement])}")
+                lines.append(f"% that-clause: {self.emit_nce([t.complement])}")
         return "\n".join(lines)
 
-    def emit_mae(self, statements: Iterable[Statement]) -> str:
+    def emit_nce(self, statements: Iterable[Statement]) -> str:
         """Render statements back to canonical controlled-English sentences."""
         return "\n".join(
             self._statement_text(stmt, initial=True) for stmt in statements
@@ -299,11 +299,11 @@ class MAEEmitter:
         return f"attr:{node}"
 
 
-emitter = MAEEmitter()
+emitter = NCEEmitter()
 
 
-def verify_round_trip(text: str, *, extra_verbs: Iterable[str] = ()) -> bool:
+def verify_nce_round_trip(text: str, *, extra_verbs: Iterable[str] = ()) -> bool:
     """True iff parse -> emit -> parse yields identical statements."""
     statements = parse_statements(text, extra_verbs=extra_verbs)
-    reparsed = parse_statements(emitter.emit_mae(statements), extra_verbs=extra_verbs)
+    reparsed = parse_statements(emitter.emit_nce(statements), extra_verbs=extra_verbs)
     return statements == reparsed

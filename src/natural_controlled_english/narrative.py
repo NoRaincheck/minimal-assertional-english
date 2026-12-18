@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .ast import nodes as ast
+from .semantic_ast import nodes as ast
 
 _NAME = r"(?:Mr|Mrs|Miss|Lady|Sir)\.? [A-Z][a-z]+|[A-Z][a-z]+"
 _NAMES = re.compile(_NAME)

@@ -5,7 +5,7 @@ This is a deterministic renderer for the currently supported AST subset.
 
 from __future__ import annotations
 
-from .ast import nodes as ast
+from .semantic_ast import nodes as ast
 
 
 def _cap(text: str) -> str:
@@ -150,7 +150,7 @@ def _render_action(node: ast.Action, *, mode: str, include_subject: bool = True)
     if node.mood == "imperative":
         parts.append(verb)
     else:
-        # simple present / base form as used by MAE
+        # simple present / base form as used by NCE
         if modal != "none":
             parts.append(modal)
             if node.negated:

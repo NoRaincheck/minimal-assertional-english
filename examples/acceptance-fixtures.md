@@ -1,7 +1,7 @@
 # Acceptance fixtures (target spec)
 
 These examples are **proposed language constructs** for the target Controlled English system described in `SPEC.md`.
-They are not all supported by the current MAE parser. They serve as acceptance-test fixtures for future implementation.
+They are not all supported by the current NCE parser. They serve as acceptance-test fixtures for future implementation.
 
 ## 1. Parallel constructions across domains
 

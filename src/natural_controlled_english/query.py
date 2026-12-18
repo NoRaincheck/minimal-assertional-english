@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from .emitters import MAEEmitter
+from .emitters import NCEEmitter
 from .nodes import Constant, Node, QuantifiedNoun, Triple
 
-_emitter = MAEEmitter()
+_emitter = NCEEmitter()
 
 
 def _plain(node: Node | None) -> str | None:

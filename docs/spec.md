@@ -1,10 +1,10 @@
-# Minimal Assertional English (MAE) Specification
+# Natural Controlled English (NCE) Specification
 
-This document specifies Minimal Assertional English (MAE) as implemented by this repository. MAE is a small, deterministic subset of English for extracting atomic assertions as subject–predicate–object triples.
+This document specifies Natural Controlled English (NCE) as implemented by this repository. NCE is a small, deterministic subset of English for extracting atomic assertions as subject–predicate–object triples.
 
 ## 1. Purpose
 
-MAE is designed for machine-readable assertions with minimal ambiguity:
+NCE is designed for machine-readable assertions with minimal ambiguity:
 
 - **Stateless:** sentences do not depend on pronouns, variables, or implicit cross-sentence references.
 - **Atomic:** each sentence expresses one fact and contains no nested or relative clauses.
@@ -33,7 +33,7 @@ Fido is happy.
 
 ### 2.2 Variables (disallowed)
 
-Variable-like identifiers are not part of MAE.
+Variable-like identifiers are not part of NCE.
 
 - Disallowed forms include `X1`, `X2`, `Entity42` (case-insensitive match for `X<number>` / `Entity<number>` tokens).
 - Error: `VariableError`.
@@ -41,11 +41,11 @@ Variable-like identifiers are not part of MAE.
 
 ### 2.3 Pronouns and definite references (disallowed)
 
-MAE has no anaphora resolution.
+NCE has no anaphora resolution.
 
 - Pronouns and context-dependent references are rejected (`it`, `he`, `they`, `this`, etc.).
 - The definite article `the` is rejected as syntax.
-- Errors: `AnaphoraError` for pronouns; `MAESyntaxError` for `the`.
+- Errors: `AnaphoraError` for pronouns; `NCESyntaxError` for `the`.
 - Guidance: repeat the proper noun.
 
 Invalid:
@@ -68,7 +68,7 @@ Common nouns and bare copula attributes are open-class lowercase words.
 - Form: lowercase alphabetic token (`[a-z]+`).
 - Must be present in Open English WordNet `oewn:2025+`.
 - Plural forms are accepted when WordNet morphology recognizes them (`dogs`, `men`).
-- MAE does **not** enforce grammatical number agreement.
+- NCE does **not** enforce grammatical number agreement.
 
 Examples accepted by validation/grammar:
 
@@ -99,7 +99,7 @@ Configured domain verbs extend the default list for a parse:
 
 Rules:
 
-- A verb must be in the active configured MAE verb list.
+- A verb must be in the active configured NCE verb list.
 - A configured verb must also be a base-form verb in Open English WordNet 2025+.
 - Inflected or non-base forms are rejected (`sees`, `walked`, `waits`).
 
@@ -129,7 +129,7 @@ Copulas accepted by grammar:
 - `is`
 - `are`
 
-MAE accepts both without subject/attribute agreement checks.
+NCE accepts both without subject/attribute agreement checks.
 
 ## 3. Grammar
 
@@ -181,7 +181,7 @@ common_noun      ::= [a-z]+
 verb             ::= <configured base-form verb>
 ```
 
-The implementation grammar is defined in `src/minimal_assertional_english/mae.lark` and injected with the active verb list by `grammar.build_grammar()`.
+The implementation grammar is defined in `src/natural_controlled_english/nce.lark` and injected with the active verb list by `grammar.build_grammar()`.
 
 ### 3.4 ACE-inspired controlled forms (unique parse)
 
@@ -224,7 +224,7 @@ Some dog see every man.
 Every man is a dog.
 ```
 
-Error: `FlatScopeError` (a `ScopeAmbiguityError` / `MAEError` / `ValueError`).
+Error: `FlatScopeError` (a `ScopeAmbiguityError` / `NCEError` / `ValueError`).
 
 The error includes the original quantifiers and suggests rewriting with a proper noun:
 
@@ -272,12 +272,12 @@ Notes:
 
 ## 6. Errors
 
-All MAE errors inherit from `MAEError`, which inherits from `ValueError`.
+All NCE errors inherit from `NCEError`, which inherits from `ValueError`.
 
 | Error                     | Meaning                                                                          |
 | ------------------------- | -------------------------------------------------------------------------------- |
-| `MAESyntaxError`          | Input does not conform to MAE grammar, or uses disallowed syntax such as `the`.  |
-| `InvalidVerbError`        | Verb is not in the active base-form MAE verb list.                               |
+| `NCESyntaxError`          | Input does not conform to NCE grammar, or uses disallowed syntax such as `the`.  |
+| `InvalidVerbError`        | Verb is not in the active base-form NCE verb list.                               |
 | `InvalidWordError`        | Common word/configured verb is not valid for the required WordNet lexical class. |
 | `AnaphoraError`           | Pronoun/context-dependent reference used.                                        |
 | `VariableError`           | Variable-like identifier used (`X1`, `Entity42`).                                |
@@ -287,14 +287,14 @@ All MAE errors inherit from `MAEError`, which inherits from `ValueError`.
 
 ## 7. Public API
 
-Main exports are available from `minimal_assertional_english`:
+Main exports are available from `natural_controlled_english`:
 
 ```python
-from minimal_assertional_english import (
+from natural_controlled_english import (
     DOMAIN_VERBS,
     KnowledgeBase,
     emitter,
-    parse_mae,
+    parse_nce,
     run_agentic_extraction,
 )
 ```
@@ -302,21 +302,21 @@ from minimal_assertional_english import (
 ### 7.1 Parsing
 
 ```python
-triples = parse_mae("Every goblin guard Door1.", extra_verbs=DOMAIN_VERBS["dnd"])
+triples = parse_nce("Every goblin guard Door1.", extra_verbs=DOMAIN_VERBS["dnd"])
 ```
 
-- `parse_mae(text, *, extra_verbs=()) -> list[Triple]`
-- `MAEParser(extra_verbs=())` is the reusable parser for one closed verb lexicon.
+- `parse_nce(text, *, extra_verbs=()) -> list[Triple]`
+- `NCEParser(extra_verbs=())` is the reusable parser for one closed verb lexicon.
 
 ### 7.2 Emitters
 
-`MAEEmitter` / `emitter` provide deterministic outputs:
+`NCEEmitter` / `emitter` provide deterministic outputs:
 
 - `emit_triples(triples)` -> JSON-friendly SPO records (`const:`, `exists:`, `forall:`, `attr:` encodings).
 - `emit_json(triples)` -> formatted JSON string.
 - `emit_datalog(triples)` -> Datalog-style facts; quantified nouns become helper facts (`Q1`, `Q2`, ...).
-- `emit_mae(triples)` -> canonical MAE text.
-- `verify_round_trip(text, extra_verbs=())` -> checks parse/emit/parse identity.
+- `emit_nce(triples)` -> canonical NCE text.
+- `verify_nce_round_trip(text, extra_verbs=())` -> checks parse/emit/parse identity.
 
 ### 7.3 Queries and inference
 
@@ -338,10 +338,10 @@ Existential facts are not invented.
 `run_agentic_extraction(user_input, llm, *, extra_verbs=(), max_attempts=3)` implements a deterministic retry loop around an injected LLM callable.
 
 - The LLM is called with `SYSTEM_PROMPT` plus prior parse errors.
-- `extract_mae(...)` keeps parseable MAE-like sentences and actionable semantic failures from model output.
+- `extract_nce(...)` keeps parseable NCE-like sentences and actionable semantic failures from model output.
 - Parse errors are fed back for retry.
-- Success returns `AgentResult(triples, mae, attempts, errors)`.
-- Exhaustion raises `MAEError`.
+- Success returns `AgentResult(triples, nce, attempts, errors)`.
+- Exhaustion raises `NCEError`.
 
 ## 8. Command-line interface
 
@@ -355,7 +355,7 @@ Options:
 
 - `text` positional argument (optional; stdin is used when omitted)
 - `--domain {default,culinary,dnd,guardrails,all}`
-- output mode (mutually exclusive): `--json` (default), `--datalog`, `--mae`, `--infer`
+- output mode (mutually exclusive): `--json` (default), `--datalog`, `--nce`, `--infer`
 
 ## 9. Examples
 
@@ -376,13 +376,13 @@ John sees a dog.                 # InvalidVerbError (not base form)
 John see it.                     # AnaphoraError
 John see X1.                     # VariableError
 Every man see some dog.          # FlatScopeError
-John see a dog. The dog is happy. # MAESyntaxError (definite article)
+John see a dog. The dog is happy. # NCESyntaxError (definite article)
 John see a glorb.                # InvalidWordError (not in WordNet)
 ```
 
 ## 10. Setup and verification
 
-MAE parsing requires the local Open English WordNet data:
+NCE parsing requires the local Open English WordNet data:
 
 ```sh
 uv sync

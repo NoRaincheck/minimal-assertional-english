@@ -1,4 +1,4 @@
-"""Intermediate representation for Minimal Assertional English.
+"""Intermediate representation for Natural Controlled English.
 
 The transformer maps a *unique* Lark parse tree directly onto these immutable
 nodes. There is no discourse/DRS pass: quantifiers, negation, modality and

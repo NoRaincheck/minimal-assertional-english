@@ -18,13 +18,13 @@ class Limits:
 class ControlledEnglishConfig:
     extensions: tuple[str, ...] = ()
     limits: Limits = field(default_factory=Limits)
-    # Domain verbs remain supported for MAE compatibility.
+    # Domain verbs extend the declarative NCE lexicon.
     extra_verbs: tuple[str, ...] = ()
-    # MAE is strict by default. NCE mode relaxes some MAE-only restrictions.
+    # NCE is strict by default. Literary mode enables discourse-friendly input.
     allow_pronouns: bool = False
     allow_definite_article: bool = False
     allow_open_verbs: bool = False
-    mode: str = "mae"  # "mae" or "nce"
+    mode: str = "nce"  # "nce" or "literary"
 
 
 DEFAULT_CONFIG = ControlledEnglishConfig()

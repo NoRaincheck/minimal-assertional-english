@@ -1,6 +1,6 @@
-"""Controlled English / MAE errors.
+"""Controlled English / NCE errors.
 
-All errors inherit ValueError for backward compatibility with existing MAE code.
+All errors inherit ValueError for backward compatibility with existing NCE code.
 """
 
 
@@ -50,7 +50,7 @@ class ControlledEnglishError(ValueError):
 
 
 # Backward-compatible alias
-MAEError = ControlledEnglishError
+NCEError = ControlledEnglishError
 
 
 class LexicalError(ControlledEnglishError):
@@ -74,7 +74,7 @@ class SyntaxError_(ControlledEnglishError):
 
 
 # Name used in code/tests
-MAESyntaxError = SyntaxError_
+NCESyntaxError = SyntaxError_
 
 
 class SemanticError(ControlledEnglishError):

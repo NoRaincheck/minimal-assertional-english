@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from minimal_assertional_english import (
+from natural_controlled_english import (
     AmbiguityError,
     Conditional,
     Connective,
@@ -20,7 +20,7 @@ from minimal_assertional_english import (
     count_parses,
     emitter,
     parse_statements,
-    verify_round_trip,
+    verify_nce_round_trip,
 )
 
 UNAMBIGUOUS = [
@@ -52,7 +52,7 @@ def test_controlled_forms_have_one_parse(text: str) -> None:
     statements = parse_statements(text)
     assert statements
     # direct syntax->meaning: round trip preserves the same AST
-    assert parse_statements(emitter.emit_mae(statements)) == statements
+    assert parse_statements(emitter.emit_nce(statements)) == statements
 
 
 def test_predicate_coordination_distributes_subject() -> None:
@@ -124,12 +124,12 @@ def test_wordnet_gates_unknown_common_words() -> None:
 
 def test_imperative_is_unambiguous() -> None:
     assert count_parses("Grab karma tokens.", extra_verbs=("grab",)) == 1
-    mae = emitter.emit_mae(
+    nce = emitter.emit_nce(
         parse_statements("Grab karma tokens.", extra_verbs=("grab",))
     )
-    assert mae == "Grab karma tokens."
+    assert nce == "Grab karma tokens."
 
 
 def test_round_trip_examples() -> None:
     for text in UNAMBIGUOUS:
-        assert verify_round_trip(text)
+        assert verify_nce_round_trip(text)
