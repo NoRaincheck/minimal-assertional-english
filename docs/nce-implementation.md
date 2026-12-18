@@ -1,8 +1,16 @@
 # Natural Controlled English implementation
 
-`NATURAL_ENGLISH_SPEC.md` describes the intended language. This page records
-what the current `ControlledEnglish` interface actually guarantees, so the
-specification does not get mistaken for already-implemented behavior.
+[`NATURAL_ENGLISH_SPEC.md`](../NATURAL_ENGLISH_SPEC.md) describes the intended
+natural-English language. This page records what the current
+`ControlledEnglish` interface actually guarantees, so the target is not
+mistaken for already-implemented behavior.
+
+The target is natural English in its authoring experience, not unrestricted
+English and not a programming-language syntax. The parser must preserve the
+meaning of readable prose when it can establish that meaning uniquely; it must
+report unsupported or ambiguous constructions when it cannot. The strict
+assertion dialect documented in [`spec.md`](spec.md) is one implemented
+foundation for that goal.
 
 ## Public interface
 
@@ -19,10 +27,11 @@ report = ce.analyze(text)
 ```
 
 Ordinary short NCE assertions use the NCE-compatible Lark grammar and
-interpreter. Multi-paragraph literary NCE is recognized by the facade and
-parsed by the discourse-preserving literary front end. Both paths return the
-same universal `Document` AST shape and can be rendered through the same
-interface.
+interpreter. Multi-paragraph natural-looking literary input is recognized by
+the facade and parsed by the discourse-preserving literary front end. Both
+paths return the same universal `Document` AST shape and can be rendered
+through the same interface, but they provide different levels of semantic
+interpretation.
 
 ## Current guarantees
 
@@ -41,6 +50,9 @@ interface.
 The literary path is lossless at the surface level. It is not permission to
 silently treat every arbitrary paragraph as a fully resolved proposition.
 Metadata that cannot be recovered uniquely is left absent rather than guessed.
+This is the key boundary between natural surface preservation and full natural
+language semantics: preserving words is useful, but it is not the same as
+claiming that every relationship, reference, or clause has been resolved.
 
 ## Next vertical slices
 

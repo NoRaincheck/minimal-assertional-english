@@ -1,6 +1,48 @@
-# Natural Controlled English (NCE) Specification
+# Strict NCE Core Reference
 
-This document specifies Natural Controlled English (NCE) as implemented by this repository. NCE is a small, deterministic subset of English for extracting atomic assertions as subject–predicate–object triples.
+This document describes the strict, assertion-oriented NCE dialect currently
+used by the legacy parser and emitters. It is a practical reference for short
+machine-readable assertions, not the complete language target.
+
+The project’s broader goal is natural-looking English with deterministic
+semantics. Read [`NATURAL_ENGLISH_SPEC.md`](../NATURAL_ENGLISH_SPEC.md) for that
+normative target, and [`nce-implementation.md`](nce-implementation.md) for the
+boundary between the target and the current runtime. The strict dialect below
+is deliberately smaller: it favors a compact, predictable assertion form and
+does not define all of the natural prose that the target will eventually cover.
+
+## What “natural” means here
+
+NCE is not a programming language disguised as English. Its sentences use
+ordinary words and familiar English shapes, such as:
+
+```text
+John see Fido.
+Fido is a dog.
+Every dog bark.
+```
+
+The restrictions exist to protect meaning, not to make authors write formal
+notation. When a short assertion would need a pronoun, a hidden variable, or an
+ambiguous quantifier scope, repeat the named entity or rewrite the sentence so
+that its meaning is explicit.
+
+For example, this is clear and supported:
+
+```text
+John see Fido. Fido is a dog. Fido is happy.
+```
+
+This is not part of the strict dialect because `the dog` requires a discourse
+reference that the core parser does not resolve:
+
+```text
+John see a dog. The dog is happy.
+```
+
+The broader natural-English target does allow discourse-aware constructions in
+principle. That difference is intentional and is tracked in the implementation
+status document.
 
 ## 1. Purpose
 
@@ -12,7 +54,7 @@ NCE is designed for machine-readable assertions with minimal ambiguity:
 - **Deterministic:** parsing is grammar-driven and validates vocabulary against configured rules.
 - **Closed verbs:** predicates come from an explicit base-form verb dictionary.
 
-## 2. Lexicon
+## 2. Core lexicon
 
 ### 2.1 Proper nouns (constants)
 
@@ -131,7 +173,7 @@ Copulas accepted by grammar:
 
 NCE accepts both without subject/attribute agreement checks.
 
-## 3. Grammar
+## 3. Core grammar
 
 Every sentence ends with a period (`.`). The grammar accepts one or more sentences.
 
@@ -398,3 +440,17 @@ uv run ruff check src tests examples
 uv run ty check
 uv run python examples/demo.py
 ```
+
+## 11. Relationship to the natural-English target
+
+The strict core is the foundation, not the ceiling. The target specification
+organizes future work around the needs of natural authors: readable recursive
+sentences, paragraphs, references, dialogue, time, modality, relationships,
+and natural rendering. Those capabilities must still pass the same semantic
+bar: one valid interpretation, or an explicit invalid/ambiguous result.
+
+The implementation may temporarily preserve a literary sentence as a typed
+surface node while richer semantic nodes are being added. Such preservation is
+useful for round-tripping authored prose, but it is not evidence that every
+clause has already been understood. See
+[`nce-implementation.md`](nce-implementation.md) for the current guarantees.

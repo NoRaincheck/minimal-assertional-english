@@ -1,4 +1,9 @@
-# Plan: a unique-parse, ACE-inspired controlled English
+# Plan: a unique-parse, ACE-inspired controlled English core
+
+> This is the historical design and implementation roadmap for the strict
+> grammar. The project’s user-facing language goal is documented in
+> [`NATURAL_ENGLISH_SPEC.md`](../NATURAL_ENGLISH_SPEC.md); the current runtime
+> boundary is documented in [`nce-implementation.md`](nce-implementation.md).
 
 ## Goal
 
