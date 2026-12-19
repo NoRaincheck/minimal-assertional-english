@@ -298,7 +298,7 @@ WordNet data is local-only at parse time. If `oewn:2025+` is not installed, pars
 
 The parser produces immutable dataclasses:
 
-```python
+```text
 Constant(name: str)
 QuantifiedNoun(quantifier: "exists" | "forall", noun: str, source_quantifier: str | None)
 Triple(subject: Constant | QuantifiedNoun, predicate: str, object: Constant | QuantifiedNoun | str | None)
